@@ -35,8 +35,10 @@ Ported from `cybernetic_eye_v2_studio_glb_exporter.html`. The studio UI, orbit c
 Performance and mood tuning:
 - No bloom post-processing. The scene renders directly, and one additive halo sprite over the iris replaces the glow.
 - Tone-mapping exposure is 0.72, the studio softboxes are dialled down 35% and the iris peak emission is down 42%.
-- Static parts are merged per material, giving about 10× fewer draw calls. Static matrices are frozen (`matrixAutoUpdate = false`).
-- The pixel ratio is capped at 1.25×. It steps to 1.0× when the average frame time exceeds 22 ms, and to 0.75× as a last resort above 40 ms.
+- Static housing is merged into one mesh per material across all groups. The 16 aperture blades are one `InstancedMesh`, and the ring hardware is baked into each ring. That takes the scene from 65 to 31 draw calls per frame, and static matrices are frozen (`matrixAutoUpdate = false`).
+- **Scroll freeze:** while `|Lenis velocity| > 0.15`, the eye skips `renderer.render`. The last frame stays on the canvas, the choreography keeps ticking, and rendering resumes the moment scrolling settles.
+- **Adaptive GPU tier:** the pixel ratio starts at 1.25×. If the rolling 20-rendered-frame average exceeds 22 ms it steps to 1.0×. Above 30 ms it switches to low-power mode: `<html data-gpu-tier="low">`, pixel ratio 0.65×, and glass blur 12px→7px. The first 1.5 s of rendering is ignored. Strong GPUs stay at full quality.
+- Debug: add `?eyestats` to the URL to expose `window.__eye` (`gpuTier`, `pixelRatio`).
 
 `cybernetic-eye-v2-rig.glb` is kept untouched as a reference and is not loaded or deployed.
 

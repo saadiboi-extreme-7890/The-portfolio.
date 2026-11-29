@@ -64,7 +64,7 @@ export function buildCyberneticEyeV2({ anisotropy = 8, palette = IRIS_VIOLET } =
   const rig = {
     root: null, subChassis: null, facialArmor: null, templeAssembly: null, orbitalSocket: null,
     upperLid: null, lowerLid: null, microDetails: null, eyeballRig: null, irisDish: null,
-    collimatorRingA: null, collimatorRingB: null, bladePivots: [], pistons: [],
+    collimatorRingA: null, collimatorRingB: null, setBladeSwing: null, pistons: [],
     lidSeamMats: [lidSeamMat], irisShaderMat: null,
   };
 
@@ -536,16 +536,38 @@ export function buildCyberneticEyeV2({ anisotropy = 8, palette = IRIS_VIOLET } =
   const bladeMat = new THREE.MeshStandardMaterial({
     name: 'ApertureBlade_Titanium', color: 0x222634, metalness: 0.96, roughness: 0.18, envMapIntensity: 1.85,
   });
-  for (let i = 0; i < 16; i++) {
-    const theta = (i / 16) * Math.PI * 2;
-    const pivot = new THREE.Group();
-    pivot.position.set(Math.cos(theta) * 0.355, Math.sin(theta) * 0.355, i * 0.00045);
-    const baseAngle = theta + Math.PI * 0.66;
-    pivot.rotation.z = baseAngle;
-    pivot.add(new THREE.Mesh(bladeGeo, bladeMat));
-    apertureBlades.add(pivot);
-    rig.bladePivots.push({ pivot, baseAngle });
+  // All 16 blades are ONE InstancedMesh (1 draw call instead of 16). Each
+  // instance keeps its own hinge position + base angle and swings exactly
+  // like the studio's per-blade pivots did.
+  const BLADES = 16;
+  const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, BLADES);
+  blades.frustumCulled = false;
+  const bladeHinges = [];
+  for (let i = 0; i < BLADES; i++) {
+    const theta = (i / BLADES) * Math.PI * 2;
+    bladeHinges.push({
+      x: Math.cos(theta) * 0.355,
+      y: Math.sin(theta) * 0.355,
+      z: i * 0.00045,
+      baseAngle: theta + Math.PI * 0.66,
+    });
   }
+  const bladeDummy = new THREE.Object3D();
+  let lastSwing = NaN;
+  rig.setBladeSwing = (swing) => {
+    if (swing === lastSwing) return;
+    lastSwing = swing;
+    for (let i = 0; i < BLADES; i++) {
+      const h = bladeHinges[i];
+      bladeDummy.position.set(h.x, h.y, h.z);
+      bladeDummy.rotation.set(0, 0, h.baseAngle - swing);
+      bladeDummy.updateMatrix();
+      blades.setMatrixAt(i, bladeDummy.matrix);
+    }
+    blades.instanceMatrix.needsUpdate = true;
+  };
+  rig.setBladeSwing(0);
+  apertureBlades.add(blades);
 
   // Outer physical glass cornea dome
   const corneaGeo = new THREE.SphereGeometry(1.228, 64, 36, 0, Math.PI * 2, 0, 0.56);
@@ -556,13 +578,15 @@ export function buildCyberneticEyeV2({ anisotropy = 8, palette = IRIS_VIOLET } =
   });
   eyeballRig.add(new THREE.Mesh(corneaGeo, corneaMat));
 
-  // ── Performance: merge parts that never move relative to their group ──
-  mergeStaticParts(root, subChassis);
-  mergeStaticParts(root, facialArmor);
-  mergeStaticParts(root, orbitalSocket);
-  mergeStaticParts(root, microDetails);
-  mergeStaticParts(upperLid, upperLid);
-  mergeStaticParts(lowerLid, lowerLid);
+  // ── Performance: batch everything that never moves relative to its parent ──
+  // Housing (sub-chassis, armor plates, louvers, Torx bolts, cables, socket
+  // shroud, static piston barrels) → ONE mesh per material across all groups.
+  mergeStaticParts(root, [subChassis, facialArmor, orbitalSocket, microDetails]);
+  // Each animated assembly keeps its own transform; only its children are baked.
+  mergeStaticParts(upperLid, [upperLid]);
+  mergeStaticParts(lowerLid, [lowerLid]);
+  mergeStaticParts(ringA, [ringA]); // torus + 8 notches → 1 draw
+  mergeStaticParts(ringB, [ringB]); // glass torus + 6 tabs → 2 draws
 
   freezeStaticMatrices(rig);
 
@@ -574,8 +598,8 @@ export function buildCyberneticEyeV2({ anisotropy = 8, palette = IRIS_VIOLET } =
  * cables, chassis, bezels, iris dish, cornea…) gets matrixAutoUpdate = false
  * and a single updateMatrix(), so Three.js stops recomposing those local
  * matrices every frame. Only the parts the choreography actually moves keep
- * auto-updating: lids, eyeball (gaze), collimator rings, aperture blade
- * pivots and the two piston rods. (World matrices still propagate from moving
+ * auto-updating: lids, eyeball (gaze), collimator rings and the two piston
+ * rods. (Aperture blades animate via instance matrices, not node transforms.) (World matrices still propagate from moving
  * parents, so children of the lids / eyeball follow correctly.)
  */
 function freezeStaticMatrices(rig) {
@@ -585,7 +609,6 @@ function freezeStaticMatrices(rig) {
     rig.eyeballRig,
     rig.collimatorRingA,
     rig.collimatorRingB,
-    ...rig.bladePivots.map((b) => b.pivot),
     ...rig.pistons.map((p) => p.rod),
   ]);
   rig.root.traverse((obj) => {
@@ -596,19 +619,21 @@ function freezeStaticMatrices(rig) {
 }
 
 /**
- * Bakes every non-live mesh under `group` into one mesh per material,
- * expressed in `space`'s local frame, then removes the originals.
- * Meshes flagged userData.live (piston rods) are left untouched.
+ * Bakes every non-live mesh under the given `groups` into ONE mesh per
+ * material, expressed in `space`'s local frame, then removes the originals.
+ * World transforms are baked into each geometry (applyMatrix4) and attributes
+ * are normalised to position / normal / uv before merging. Meshes flagged
+ * userData.live (piston rods) and InstancedMeshes are left untouched.
  */
-function mergeStaticParts(space, group) {
+function mergeStaticParts(space, groups) {
   space.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(space.matrixWorld).invert();
   const buckets = new Map();
   const victims = [];
   const sourceGeos = new Set();
 
-  group.traverse((obj) => {
-    if (!obj.isMesh || obj.userData.live) return;
+  const visit = (obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh || obj.userData.live) return;
     const g = obj.geometry.clone();
     for (const name of Object.keys(g.attributes)) {
       if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
@@ -623,7 +648,8 @@ function mergeStaticParts(space, group) {
     buckets.set(obj.material, list);
     victims.push(obj);
     sourceGeos.add(obj.geometry);
-  });
+  };
+  groups.forEach((g) => g.traverse(visit));
 
   victims.forEach((m) => m.parent.remove(m));
   sourceGeos.forEach((g) => g.dispose());
@@ -642,8 +668,10 @@ function mergeStaticParts(space, group) {
 
   // Empty helper groups left behind are harmless; drop them to keep the graph lean
   const empties = [];
-  group.traverse((o) => {
-    if (o !== group && o.isGroup && o.children.length === 0) empties.push(o);
-  });
+  groups.forEach((group) =>
+    group.traverse((o) => {
+      if (o !== group && o.isGroup && o.children.length === 0) empties.push(o);
+    })
+  );
   empties.forEach((o) => o.parent?.remove(o));
 }

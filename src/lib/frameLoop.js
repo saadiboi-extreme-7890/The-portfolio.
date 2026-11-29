@@ -5,6 +5,11 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const subscribers = [];
+
+/** Per-frame shared state written early in the frame (Lenis runs first). */
+export const frameState = {
+  scrollVelocity: 0, // Lenis velocity (px / frame); the eye freezes redraws while |v| > 0.15
+};
 let rafId = 0;
 
 function loop(time) {

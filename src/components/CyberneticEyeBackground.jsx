@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue } from 'framer-motion';
-import { addFrame } from '../lib/frameLoop';
+import { addFrame, frameState } from '../lib/frameLoop';
 import { lenisRef, useSmoothScroll } from '../lib/scroll';
 import { emitEyeWake } from '../lib/eyeSignal';
 
@@ -35,7 +35,13 @@ export default function CyberneticEyeBackground() {
       try {
         const { createEyeEngine } = await import('./eye/eyeEngine');
         if (cancelled) return;
-        engine = createEyeEngine(mount, { reducedMotion, isTouch, onWake: emitEyeWake });
+        engine = createEyeEngine(mount, {
+          reducedMotion,
+          isTouch,
+          onWake: emitEyeWake,
+          getScrollVelocity: () => frameState.scrollVelocity,
+        });
+        if (new URLSearchParams(window.location.search).has('eyestats')) window.__eye = engine;
         removeFrame = addFrame((time) => {
           const lenis = lenisRef.current;
           const y = lenis ? lenis.scroll : window.scrollY;

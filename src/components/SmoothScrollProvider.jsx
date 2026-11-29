@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import Lenis from 'lenis';
 import { useMotionValue } from 'framer-motion';
 import { ScrollContext, registerLenis, scrollToSection } from '../lib/scroll';
-import { addFrame } from '../lib/frameLoop';
+import { addFrame, frameState } from '../lib/frameLoop';
 
 /**
  * Owns the ONE app-wide Lenis instance (mount-only, destroyed on unmount),
@@ -27,6 +27,7 @@ export default function SmoothScrollProvider({ children }) {
 
     const remove = addFrame((time) => {
       lenis.raf(time);
+      frameState.scrollVelocity = lenis.velocity;
       const p = lenis.progress;
       if (Number.isFinite(p) && p !== progress.get()) progress.set(p);
     }, -100);

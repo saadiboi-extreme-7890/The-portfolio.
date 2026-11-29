@@ -138,8 +138,8 @@ export default function Hero() {
         </motion.div>
         <div className="overflow-hidden pb-[1.5%]">
           <motion.div
-            initial={{ y: '108%' }}
-            animate={{ y: awake ? '0%' : '108%' }}
+            initial={{ y: '130%' }}
+            animate={{ y: awake ? '0%' : '130%' }}
             transition={{ duration: 1.1, ease: EASE, delay: awake ? T.type : 0 }}
           >
             <GiantName />

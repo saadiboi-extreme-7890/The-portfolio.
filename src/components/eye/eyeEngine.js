@@ -14,10 +14,14 @@ import { IRIS_VIOLET } from './irisShader';
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const MAX_DPR = 1.25;
-const STEP_DPR = 1.0; // first step when average frame time > 22 ms
-const FLOOR_DPR = 0.75; // last resort only if frames still exceed ~40 ms
+const STEP_DPR = 1.0; // mid-range GPUs: average frame > 22 ms
+const LOW_TIER_DPR = 0.65; // weak integrated GPUs: average frame > 30 ms
 const SLOW_FRAME_MS = 22;
-const VERY_SLOW_FRAME_MS = 40;
+const LOW_TIER_FRAME_MS = 30;
+const ROLLING_FRAMES = 20; // rolling window of ACTIVE (rendered) frames
+const WARMUP_MS = 1500; // ignore shader warm-up / texture upload stalls (time-based: a
+// frame-count warm-up would take ~9 s on exactly the slow GPUs it should catch)
+const SCROLL_FREEZE_VELOCITY = 0.15; // |Lenis velocity| above this = scrolling
 const HALO_OPACITY = 0.32; // optical halo over the iris (replaces bloom)
 
 // Wake-up timeline (seconds)
@@ -26,7 +30,10 @@ const WAKE_OPEN_END = 1.35; // heavy mechanical lid opening + iris calibration
 
 const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
-export function createEyeEngine(container, { reducedMotion = false, isTouch = false, onWake } = {}) {
+export function createEyeEngine(
+  container,
+  { reducedMotion = false, isTouch = false, onWake, getScrollVelocity = () => 0 } = {}
+) {
   /* ── Renderer ──────────────────────────────────────────────────────── */
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
   let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -103,7 +110,9 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
   halo.renderOrder = 10;
   rig.eyeballRig.add(halo);
 
+  let forceRender = true;
   const resize = () => {
+    forceRender = true;
     const w = window.innerWidth;
     const h = window.innerHeight;
     camera.aspect = w / h;
@@ -204,10 +213,8 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
     rig.upperLid.rotation.x = 0.008 - openFactor * 0.84;
     rig.lowerLid.rotation.x = -0.008 + openFactor * 0.64;
 
-    const bladeSwing = (1 - apertureVal) * 0.56;
-    for (let i = 0; i < rig.bladePivots.length; i++) {
-      rig.bladePivots[i].pivot.rotation.z = rig.bladePivots[i].baseAngle - bladeSwing;
-    }
+    // 16 aperture blades, one instanced draw — same per-blade swing as before
+    rig.setBladeSwing((1 - apertureVal) * 0.56);
     for (let i = 0; i < rig.pistons.length; i++) {
       rig.pistons[i].rod.position.y = rig.pistons[i].restY + pistonStroke * 0.15;
     }
@@ -235,39 +242,46 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
     return 4.75;
   };
 
-  /* ── Adaptive resolution governor (protects frame rate on weak GPUs) ── */
-  // Windows are timed on REAL wall-clock time. (Accumulating the clamped
-  // animation dt — as the studio's FPS readout did — makes a 2 s window last
-  // ~10 s at 4 fps and reports a fake 20 fps floor.)
-  // Decides on AVERAGE FRAME TIME over ~1.5 s windows:
-  //   > 22 ms  → step the pixel ratio down to 1.0
-  //   > 40 ms  while already at 1.0 → last-resort 0.75
-  //   < 14 ms  for 3 windows in a row → step back up toward the 1.25 cap
-  const perf = { frames: 0, start: 0, fastWindows: 0 };
-  function governDpr(nowMs) {
-    if (!perf.start) perf.start = nowMs;
-    perf.frames += 1;
-    const elapsedMs = nowMs - perf.start;
-    if (elapsedMs < 1500) return;
-    const avgFrameMs = elapsedMs / perf.frames;
-    perf.frames = 0;
-    perf.start = nowMs;
-    const cap = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  /* ── Adaptive hardware tier (frame-time governor) ─────────────────────
+     Rolling average over the last 20 ACTIVE (rendered) frames:
+       > 22 ms  → pixel ratio 1.25 → 1.0
+       > 30 ms  → low-power GPU tier: pixel ratio 0.65 and
+                  <html data-gpu-tier="low"> (index.css lowers glass blur 12→7px)
+     Strong desktop / mobile GPUs never cross 30 ms and keep full quality.
+     Frames frozen during scroll are excluded, and the first 1.5 s of
+     rendering is ignored so shader warm-up can't trigger a false tier. */
+  const frameTimes = new Float32Array(ROLLING_FRAMES);
+  let ftIndex = 0;
+  let ftCount = 0;
+  let firstRenderMs = 0;
+  let lastRenderMs = 0;
+  let lowTier = false;
+  function governDpr(nowMs, renderedThisFrame, renderedLastFrame) {
+    if (!renderedThisFrame) return;
+    if (!firstRenderMs) firstRenderMs = nowMs;
+    const interval = renderedLastFrame && lastRenderMs ? nowMs - lastRenderMs : 0;
+    lastRenderMs = nowMs;
+    if (nowMs - firstRenderMs < WARMUP_MS || !interval || lowTier) return;
 
-    let next = dpr;
-    if (avgFrameMs > SLOW_FRAME_MS && dpr > STEP_DPR) next = STEP_DPR;
-    else if (avgFrameMs > VERY_SLOW_FRAME_MS && dpr > FLOOR_DPR) next = FLOOR_DPR;
-    else if (avgFrameMs < 14) {
-      perf.fastWindows += 1;
-      if (perf.fastWindows >= 3) {
-        next = dpr < STEP_DPR ? STEP_DPR : cap;
-        perf.fastWindows = 0;
-      }
-    } else perf.fastWindows = 0;
+    frameTimes[ftIndex] = interval;
+    ftIndex = (ftIndex + 1) % ROLLING_FRAMES;
+    ftCount = Math.min(ftCount + 1, ROLLING_FRAMES);
+    if (ftCount < ROLLING_FRAMES) return;
 
-    if (next !== dpr) {
-      dpr = next;
+    let sum = 0;
+    for (let i = 0; i < ROLLING_FRAMES; i++) sum += frameTimes[i];
+    const avg = sum / ROLLING_FRAMES;
+
+    if (avg > LOW_TIER_FRAME_MS) {
+      lowTier = true;
+      document.documentElement.dataset.gpuTier = 'low';
+      dpr = LOW_TIER_DPR;
+      renderer.domElement.style.imageRendering = 'auto'; // smooth (bilinear) upscale
       resize();
+    } else if (avg > SLOW_FRAME_MS && dpr > STEP_DPR) {
+      dpr = STEP_DPR;
+      resize();
+      ftCount = 0; // re-measure at the new resolution
     }
   }
 
@@ -288,6 +302,7 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
   }
 
   /* ── Per-frame update (called by the master RAF) ───────────────────── */
+  let renderedLast = false;
   function tick(nowMs) {
     if (disposed || document.hidden) return;
     if (s.phase === 'boot') {
@@ -377,13 +392,24 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
     camera.position.z += (camZ - camera.position.z) * cl;
     camera.lookAt(0, -sp * 0.18, 0.72);
 
-    renderer.render(scene, camera);
-    governDpr(nowMs);
+    // Freeze redraws strictly during active scroll: the last eye frame stays
+    // on the fixed canvas and the GPU's fill-rate goes to compositing the
+    // glass UI. Choreography keeps advancing above (dt clamped ≤ 0.05), so
+    // blinks, pistons and gaze resume smoothly the instant scrolling settles.
+    const scrolling = Math.abs(getScrollVelocity()) > SCROLL_FREEZE_VELOCITY;
+    const render = !scrolling || forceRender;
+    if (render) {
+      renderer.render(scene, camera);
+      forceRender = false;
+    }
+    governDpr(nowMs, render, renderedLast);
+    renderedLast = render;
   }
 
   /* ── Teardown ──────────────────────────────────────────────────────── */
   function dispose() {
     disposed = true;
+    delete document.documentElement.dataset.gpuTier;
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onPointer);
     document.removeEventListener('visibilitychange', onVisibility);
@@ -404,6 +430,12 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
   return {
     tick,
     dispose,
+    get gpuTier() {
+      return lowTier ? 'low' : 'full';
+    },
+    get pixelRatio() {
+      return dpr;
+    },
     setScroll(p) {
       s.scroll = Math.min(1, Math.max(0, p));
     },

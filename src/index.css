@@ -33,6 +33,12 @@
   color-scheme: dark;
 }
 
+/* Low-power GPU tier (set by the eye engine when frames average > 30 ms):
+   lighter blur, identical crystal fill, specular rim and transparency. */
+:root[data-gpu-tier='low'] {
+  --lg-blur: blur(7px) saturate(165%) brightness(1.06);
+}
+
 @layer base {
   /* Correct root scroll container for Lenis window inertia — never a
      100vh overflow wrapper, never native smooth-scroll or snapping. */
