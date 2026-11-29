@@ -1,0 +1,3102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CYBER-OPTIC V2 // 628 STUDIO — Biomechanical 3D Workstation</title>
+
+  <!-- Fonts: Syne (Display), Space Grotesk (Editorial UI), JetBrains Mono (HUD Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js v0.160.0 ES Module Import Map via unpkg -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-void: #030305;
+      --crimson: #FF2A54;
+      --violet: #D926FF;
+      --cyan: #38BDF8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: #F4F4F6;
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    }
+
+    .font-display { font-family: 'Syne', sans-serif; }
+    .font-mono-hud { font-family: 'JetBrains Mono', monospace; }
+
+    /* Fullscreen WebGL Canvas Container */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      touch-action: none;
+    }
+
+    #viewport canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Ultra-subtle cinematic film grain + optical vignette */
+    .cinema-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .cinema-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background: radial-gradient(ellipse at 50% 50%, rgba(3, 3, 5, 0) 48%, rgba(3, 3, 5, 0.72) 100%);
+    }
+
+    /* Smoked Optical Liquid Glass Surface */
+    .liquid-glass {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.08) 0%,
+        rgba(10, 10, 16, 0.56) 46%,
+        rgba(217, 38, 255, 0.05) 100%
+      );
+      backdrop-filter: blur(24px) saturate(185%) brightness(1.05);
+      -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 55px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Sharp Architectural Chamfered Buttons */
+    .chamfer-btn {
+      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, color 0.2s ease;
+    }
+    .chamfer-btn:active {
+      transform: scale(0.97);
+    }
+
+    .chamfer-panel {
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    }
+
+    /* Primary Crimson Liquid-Glass CTA */
+    .btn-crimson {
+      background: rgba(255, 42, 84, 0.16);
+      border: 1px solid rgba(255, 42, 84, 0.68);
+      color: #FFFFFF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 22px rgba(255, 42, 84, 0.22);
+    }
+    .btn-crimson:hover {
+      background: rgba(255, 42, 84, 0.34);
+      border-color: rgba(255, 42, 84, 0.98);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 0 30px rgba(255, 42, 84, 0.48);
+    }
+
+    /* Secondary Dark Glass Action Control */
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #D4D4DF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+    }
+
+    .btn-glass.is-active {
+      background: rgba(217, 38, 255, 0.2);
+      border-color: rgba(217, 38, 255, 0.72);
+      color: #FFFFFF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 18px rgba(217, 38, 255, 0.28);
+    }
+
+    /* Precision Range Sliders */
+    input[type="range"].hud-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].hud-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      background: #FF2A54;
+      border: 1.5px solid #FFFFFF;
+      border-radius: 2px;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(255, 42, 84, 0.85);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].hud-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].hud-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      background: #FF2A54;
+      border: 1.5px solid #FFFFFF;
+      border-radius: 2px;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(255, 42, 84, 0.85);
+    }
+
+    /* Drawer scrollbar */
+    .hud-scroll::-webkit-scrollbar { width: 4px; }
+    .hud-scroll::-webkit-scrollbar-track { background: transparent; }
+    .hud-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
+
+    /* Pulsing live telemetry dot */
+    @keyframes radar-ping {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      100% { transform: scale(2.6); opacity: 0; }
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #FF2A54;
+      animation: radar-ping 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    /* Site UI Overlay Monumental Typography */
+    .overlay-hero-title {
+      font-size: clamp(2.8rem, 11.4vw, 11.8rem);
+      line-height: 0.88;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, rgba(244, 244, 248, 0.88) 0%, rgba(244, 244, 248, 0.14) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      user-select: none;
+    }
+
+    #inspectorDrawer {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    #toast {
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen WebGL Render Viewport -->
+  <div id="viewport" aria-label="Cybernetic Eye V2 Interactive 3D Viewport"></div>
+
+  <!-- Subtle Cinematic Vignette & Film Grain -->
+  <div class="cinema-vignette"></div>
+  <div class="cinema-grain"></div>
+
+  <!-- =========================================================================
+       PORTFOLIO SITE UI OVERLAY PREVIEW (SAAD SHEIKH // 628 STUDIO)
+       ========================================================================= -->
+  <div
+    id="siteOverlay"
+    class="fixed inset-0 z-10 pointer-events-none opacity-0 transition-opacity duration-500 flex flex-col justify-between p-4 sm:p-8 pb-24 sm:pb-24"
+  >
+    <!-- Minimal Top Portfolio Chrome -->
+    <div class="w-full max-w-7xl mx-auto flex items-center justify-between pt-10 sm:pt-8">
+      <div class="flex items-center gap-3">
+        <div class="w-7 h-7 liquid-glass rounded-sm flex items-center justify-center font-mono-hud text-[10px] font-semibold text-[#FF2A54]">
+          628
+        </div>
+        <span class="font-mono-hud text-[11px] tracking-[0.24em] text-white/90 uppercase">SAAD SHEIKH</span>
+      </div>
+
+      <div class="hidden md:flex items-center gap-5 liquid-glass rounded-md px-5 py-2 font-mono-hud text-[10px] tracking-[0.2em] text-white/60 uppercase">
+        <span class="text-white border-b border-[#FF2A54] pb-0.5">01 HOME</span>
+        <span class="text-white/25">·</span>
+        <span>02 ABOUT</span>
+        <span class="text-white/25">·</span>
+        <span>03 BUILDS</span>
+        <span class="text-white/25">·</span>
+        <span>04 STACK</span>
+        <span class="text-white/25">·</span>
+        <span>05 CONTACT</span>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="hidden sm:flex items-center gap-2 font-mono-hud text-[10px] tracking-[0.2em] text-white/75 uppercase">
+          <span class="relative w-1.5 h-1.5 rounded-full bg-[#FF2A54] pulse-dot"></span>
+          AVAILABLE
+        </div>
+        <div class="h-3.5 w-[1px] bg-white/15 hidden sm:block"></div>
+        <div class="chamfer-btn btn-crimson px-3.5 py-1.5 font-mono-hud text-[10px] tracking-[0.18em] uppercase">
+          SAY HI ↗
+        </div>
+      </div>
+    </div>
+
+    <!-- Giant Layered Portfolio Hero Title -->
+    <div class="w-full max-w-7xl mx-auto my-auto text-center">
+      <div class="flex items-center justify-between font-mono-hud text-[10px] tracking-[0.24em] text-white/55 uppercase mb-2 px-1">
+        <span>CORE MEMBER // 628 STUDIO</span>
+        <span>SRINAGAR, IN // 01 — 05</span>
+      </div>
+      <h1 class="font-display font-extrabold uppercase overlay-hero-title">
+        SAAD SHEIKH
+      </h1>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 sm:mt-8 text-left">
+        <div class="liquid-glass rounded-md p-3.5 sm:p-4 max-w-xs">
+          <div class="font-mono-hud text-[10px] tracking-[0.2em] text-[#FF2A54] uppercase mb-1">628 STUDIO // BUILDER</div>
+          <p class="text-xs text-white/80 leading-relaxed">
+            Building anything and everything—from applied AI and real-time 3D web experiences to custom hardware engineering.
+          </p>
+        </div>
+        <div class="liquid-glass rounded-md p-3.5 sm:p-4 max-w-xs sm:ml-auto sm:text-right hidden sm:block">
+          <div class="font-mono-hud text-[10px] tracking-[0.2em] text-[#D926FF] uppercase mb-1">CYBER-OPTIC // LIVE</div>
+          <p class="text-xs text-white/80 leading-relaxed">
+            Real-time biomechanical eye rig refracting seamlessly behind smoked Liquid Glass surfaces.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Minimal Smoked Liquid-Glass Strip -->
+    <div class="w-full max-w-4xl mx-auto liquid-glass chamfer-panel px-5 py-3 hidden sm:grid grid-cols-3 gap-4 items-center">
+      <div>
+        <div class="font-mono-hud text-[10px] tracking-[0.18em] text-white uppercase">628 STUDIO</div>
+        <div class="text-[11px] text-white/60">Code · AI · 3D · Hardware</div>
+      </div>
+      <div class="border-l border-white/10 pl-4">
+        <div class="font-mono-hud text-[10px] tracking-[0.18em] text-white uppercase">FULL-STACK TO SILICON</div>
+        <div class="text-[11px] text-white/60">Pushing systems past stock limits</div>
+      </div>
+      <div class="border-l border-white/10 pl-4">
+        <div class="font-mono-hud text-[10px] tracking-[0.18em] text-[#FF2A54] uppercase">COMMISSIONS OPEN</div>
+        <div class="text-[11px] text-white/60">sheikhsaad56025@gmail.com</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       TOP-LEFT MICRO TELEMETRY BADGE
+       ========================================================================= -->
+  <div class="fixed top-3 left-3 sm:top-5 sm:left-5 z-30 flex items-center gap-2.5 pointer-events-auto">
+    <div class="liquid-glass rounded-md px-3.5 py-2 flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <span class="relative w-1.5 h-1.5 rounded-full bg-[#FF2A54] pulse-dot"></span>
+        <span class="font-mono-hud text-[10px] sm:text-[11px] font-semibold tracking-[0.2em] text-white uppercase">
+          CYBER-OPTIC V2 // 628 STUDIO
+        </span>
+      </div>
+      <span class="h-3.5 w-[1px] bg-white/15"></span>
+      <div class="flex items-center gap-2.5 font-mono-hud text-[10px] tracking-[0.12em] text-white/65">
+        <span><strong id="fpsReadout" class="text-white">60</strong> FPS</span>
+        <span class="hidden sm:inline"><strong id="partReadout" class="text-white">--</strong> PARTS</span>
+        <span class="hidden md:inline"><strong id="triReadout" class="text-white">--</strong> TRIS</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       TOP-RIGHT SINGLE COLLAPSIBLE INSPECTOR TOGGLE
+       ========================================================================= -->
+  <div class="fixed top-3 right-3 sm:top-5 sm:right-5 z-40 flex items-center gap-2 pointer-events-auto">
+    <button
+      id="btnToggleHUD"
+      type="button"
+      class="liquid-glass chamfer-btn px-3 py-2 font-mono-hud text-[10px] tracking-[0.18em] uppercase text-white/80 hover:text-white hover:border-white/30"
+      title="Hide/Show bottom action bar for pure fullscreen viewing"
+    >
+      CLEAN VIEW
+    </button>
+    <button
+      id="btnToggleInspector"
+      type="button"
+      class="liquid-glass chamfer-btn px-3.5 py-2 font-mono-hud text-[10px] tracking-[0.2em] uppercase text-white flex items-center gap-2 hover:border-[#FF2A54]/70"
+      aria-expanded="false"
+    >
+      <span id="inspectorDot" class="w-1.5 h-1.5 bg-[#FF2A54]"></span>
+      <span>INSPECTOR</span>
+    </button>
+  </div>
+
+  <!-- =========================================================================
+       COLLAPSIBLE RIGHT LIQUID-GLASS INSPECTOR DRAWER
+       ========================================================================= -->
+  <aside
+    id="inspectorDrawer"
+    class="fixed top-14 sm:top-16 right-3 sm:right-5 bottom-20 sm:bottom-20 z-30 w-[calc(100vw-24px)] max-w-[320px] liquid-glass rounded-lg flex flex-col overflow-hidden translate-x-[125%] opacity-0 pointer-events-none"
+  >
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
+      <div>
+        <div class="font-mono-hud text-[10px] tracking-[0.22em] text-[#FF2A54] uppercase">OPTICAL INSPECTOR</div>
+        <div class="text-[11px] text-white/60 mt-0.5">Materials, Rig Separation & Shaders</div>
+      </div>
+      <span class="font-mono-hud text-[9px] tracking-[0.16em] text-white/40 uppercase">V2.0</span>
+    </div>
+
+    <div class="p-4 space-y-5 overflow-y-auto hud-scroll flex-1">
+
+      <!-- 1. Exploded View Slider (0% - 100%) -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between font-mono-hud text-[10px] tracking-[0.16em] uppercase">
+          <span class="text-white/85">01 // EXPLODED VIEW</span>
+          <span id="valExploded" class="text-[#FF2A54]">0%</span>
+        </div>
+        <input id="sliderExploded" type="range" min="0" max="100" value="0" class="hud-slider" />
+        <p class="text-[11px] text-white/45 leading-snug">
+          Separates chassis, armor plates, conduits, lids, aperture blades & cornea along Z/radial axes.
+        </p>
+      </div>
+
+      <!-- 2. Iris Color Presets + Custom Picker -->
+      <div class="space-y-2 border-t border-white/10 pt-4">
+        <div class="font-mono-hud text-[10px] tracking-[0.16em] text-white/50 uppercase">02 // IRIS COLOR OPTICS</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-iris="violet" type="button" class="iris-preset-btn chamfer-btn btn-glass is-active py-2 px-2.5 flex items-center justify-between font-mono-hud text-[9.5px] tracking-[0.08em] uppercase">
+            <span>Ref #6 Violet</span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-[#E040FB]"></span>
+          </button>
+          <button data-iris="crimson" type="button" class="iris-preset-btn chamfer-btn btn-glass py-2 px-2.5 flex items-center justify-between font-mono-hud text-[9.5px] tracking-[0.08em] uppercase">
+            <span>Crimson Core</span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-[#FF2A54]"></span>
+          </button>
+          <button data-iris="cyan" type="button" class="iris-preset-btn chamfer-btn btn-glass py-2 px-2.5 flex items-center justify-between font-mono-hud text-[9.5px] tracking-[0.08em] uppercase">
+            <span>Ice Cyan</span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-[#38BDF8]"></span>
+          </button>
+          <button data-iris="silver" type="button" class="iris-preset-btn chamfer-btn btn-glass py-2 px-2.5 flex items-center justify-between font-mono-hud text-[9.5px] tracking-[0.08em] uppercase">
+            <span>Ghost Silver</span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-[#E2E8F0]"></span>
+          </button>
+        </div>
+
+        <label class="flex items-center justify-between bg-white/[0.03] border border-white/10 rounded px-3 py-2 cursor-pointer mt-1">
+          <span class="font-mono-hud text-[10px] tracking-[0.12em] uppercase text-white/75">Custom Iris Hex</span>
+          <input id="customIrisHex" type="color" value="#E040FB" class="w-7 h-5 bg-transparent border-0 cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- 3. Armor Finish Selector -->
+      <div class="space-y-2 border-t border-white/10 pt-4">
+        <div class="font-mono-hud text-[10px] tracking-[0.16em] text-white/50 uppercase">03 // ARMOR FINISH (1K PBR)</div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button data-finish="carbon" type="button" class="finish-btn chamfer-btn btn-glass is-active py-2 px-3 flex items-center justify-between font-mono-hud text-[10px] tracking-[0.1em] uppercase">
+            <span>Forged Carbon</span>
+            <span class="text-[9px] text-white/45">MATTE FLAKE</span>
+          </button>
+          <button data-finish="titanium" type="button" class="finish-btn chamfer-btn btn-glass py-2 px-3 flex items-center justify-between font-mono-hud text-[10px] tracking-[0.1em] uppercase">
+            <span>Brushed Titanium</span>
+            <span class="text-[9px] text-white/45">HIGH SPEC</span>
+          </button>
+          <button data-finish="gunmetal" type="button" class="finish-btn chamfer-btn btn-glass py-2 px-3 flex items-center justify-between font-mono-hud text-[10px] tracking-[0.1em] uppercase">
+            <span>Weathered Gunmetal</span>
+            <span class="text-[9px] text-white/45">EDGE WEAR</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Bloom & Pupil Aperture Calibration -->
+      <div class="space-y-3.5 border-t border-white/10 pt-4">
+        <div class="font-mono-hud text-[10px] tracking-[0.16em] text-white/50 uppercase">04 // POST-FX & OPTICS</div>
+
+        <div>
+          <div class="flex justify-between font-mono-hud text-[10px] tracking-[0.12em] uppercase mb-1.5">
+            <span class="text-white/75">Bloom Intensity</span>
+            <span id="valBloom" class="text-[#FF2A54]">0.75</span>
+          </div>
+          <input id="sliderBloom" type="range" min="0" max="1.6" step="0.05" value="0.75" class="hud-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between font-mono-hud text-[10px] tracking-[0.12em] uppercase mb-1.5">
+            <span class="text-white/75">Pupil Aperture</span>
+            <span id="valAperture" class="text-[#FF2A54]">42%</span>
+          </div>
+          <input id="sliderAperture" type="range" min="15" max="85" value="42" class="hud-slider" />
+        </div>
+      </div>
+
+      <!-- 5. Clean Blender Export Node Tree -->
+      <div class="border-t border-white/10 pt-3">
+        <div class="font-mono-hud text-[10px] tracking-[0.16em] text-white/50 uppercase mb-2">05 // BLENDER RIG NODES</div>
+        <div class="bg-black/45 border border-white/10 rounded p-2.5 font-mono-hud text-[9.5px] leading-relaxed text-white/65 space-y-0.5">
+          <div class="text-[#FF2A54]">CyberneticEye_Root</div>
+          <div class="pl-2.5">├─ SubChassis <span class="text-white/35">(hex backing)</span></div>
+          <div class="pl-2.5">├─ FacialArmor <span class="text-white/35">(curved shell)</span></div>
+          <div class="pl-2.5">├─ OrbitalSocket <span class="text-white/35">(bezels/rails)</span></div>
+          <div class="pl-2.5">├─ UpperLid / LowerLid <span class="text-white/35">(0,0,0)</span></div>
+          <div class="pl-2.5">├─ MicroDetails <span class="text-white/35">(cables/bolts)</span></div>
+          <div class="pl-2.5">└─ Eyeball_Rig <span class="text-white/35">(0,0,0 gaze)</span></div>
+          <div class="pl-6 text-purple-300/80">Sclera · IrisDish · ApertureBlades · Cornea</div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       BOTTOM FLOATING LIQUID-GLASS ACTION BAR
+       ========================================================================= -->
+  <div
+    id="actionBar"
+    class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-20px)] max-w-[880px] transition-all duration-300 pointer-events-auto"
+  >
+    <div class="liquid-glass rounded-lg px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-center sm:justify-between gap-1.5 sm:gap-2">
+      <div class="flex flex-wrap items-center justify-center gap-1.5">
+        <button id="btnWakeUp" type="button" class="chamfer-btn btn-glass px-2.5 sm:px-3 py-2 font-mono-hud text-[9.5px] sm:text-[10px] tracking-[0.14em] uppercase">
+          WAKE-UP
+        </button>
+        <button id="btnBlink" type="button" class="chamfer-btn btn-glass px-2.5 sm:px-3 py-2 font-mono-hud text-[9.5px] sm:text-[10px] tracking-[0.14em] uppercase">
+          BLINK
+        </button>
+        <button id="btnCameraMode" type="button" class="chamfer-btn btn-glass px-2.5 sm:px-3 py-2 font-mono-hud text-[9.5px] sm:text-[10px] tracking-[0.14em] uppercase">
+          CAMERA: HERO
+        </button>
+        <button id="btnGazeTrack" type="button" class="chamfer-btn btn-glass is-active px-2.5 sm:px-3 py-2 font-mono-hud text-[9.5px] sm:text-[10px] tracking-[0.14em] uppercase">
+          GAZE TRACK
+        </button>
+        <button id="btnSiteOverlay" type="button" class="chamfer-btn btn-glass px-2.5 sm:px-3 py-2 font-mono-hud text-[9.5px] sm:text-[10px] tracking-[0.14em] uppercase">
+          SITE UI OVERLAY
+        </button>
+      </div>
+
+      <button
+        id="btnExportGLB"
+        type="button"
+        class="chamfer-btn btn-crimson px-3.5 sm:px-4 py-2 font-mono-hud text-[10px] sm:text-[10.5px] font-semibold tracking-[0.16em] uppercase flex items-center gap-2"
+      >
+        <span id="exportBtnText">EXPORT .GLB (BLENDER)</span>
+        <span aria-hidden="true">↓</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Sleek Status Toast (Zero native alerts) -->
+  <div
+    id="toast"
+    class="fixed top-16 left-1/2 -translate-x-1/2 z-50 liquid-glass chamfer-btn px-4 py-2 font-mono-hud text-[10.5px] tracking-[0.16em] uppercase text-white border-[#FF2A54]/70 opacity-0 -translate-y-2 pointer-events-none"
+    role="status"
+    aria-live="polite"
+  >
+    SYSTEM ONLINE
+  </div>
+
+  <!-- =========================================================================
+       THREE.JS V0.160.0 BIOMECHANICAL CYBERNETIC EYE ENGINE & GLB EXPORTER
+       ========================================================================= -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // -------------------------------------------------------------------------
+    // 1. PRESETS & GLOBAL WORKSTATION STATE
+    // -------------------------------------------------------------------------
+    const IRIS_PRESETS = {
+      violet: {
+        name: 'Ref #6 Violet',
+        inner: '#FCE7FF',
+        mid: '#E040FB',
+        outer: '#8A3FFC',
+        accent: '#FF2A54',
+        lightHex: 0xd926ff
+      },
+      crimson: {
+        name: 'Crimson Core',
+        inner: '#FFE4EA',
+        mid: '#FF2A54',
+        outer: '#9F1239',
+        accent: '#FF6B8A',
+        lightHex: 0xff2a54
+      },
+      cyan: {
+        name: 'Ice Cyan',
+        inner: '#E0F7FF',
+        mid: '#38BDF8',
+        outer: '#0284C7',
+        accent: '#818CF8',
+        lightHex: 0x38bdf8
+      },
+      silver: {
+        name: 'Ghost Silver',
+        inner: '#FFFFFF',
+        mid: '#CBD5E1',
+        outer: '#64748B',
+        accent: '#38BDF8',
+        lightHex: 0xcbd5e1
+      }
+    };
+
+    const state = {
+      cameraMode: 'hero',        // 'hero' | 'orbit'
+      gazeTrack: true,
+      siteOverlay: false,
+      cleanView: false,
+      inspectorOpen: false,
+
+      // Interactive calibration
+      targetExploded: 0.0,       // 0..1
+      explodedFactor: 0.0,
+      targetAperture: 0.42,      // 0.15..0.85
+      bloomStrength: 0.75,
+      armorFinish: 'carbon',     // 'carbon' | 'titanium' | 'gunmetal'
+      activeIris: { ...IRIS_PRESETS.violet },
+
+      // Wake-up & blinking drivers
+      wakeActive: true,
+      wakeElapsed: 0.0,
+      currentOpenness: 0.0,
+      irisPower: 0.04,
+      seamGlow: 0.0,
+      aperturePulse: 0.0,
+
+      blinkPhase: 'idle',        // 'idle' | 'closing' | 'hold' | 'opening' | 'doubleGap'
+      blinkTimer: 0.0,
+      nextBlinkIn: 5.2,
+      isDoubleBlink: false,
+      blinkValue: 0.0,
+
+      // Gaze & micro-saccade tracking
+      pointerNdc: { x: 0, y: 0 },
+      smoothGaze: { x: 0, y: 0 },
+      saccadeOffset: { x: 0, y: 0 },
+      nextSaccadeIn: 2.0,
+      isTouchDevice: window.matchMedia('(pointer: coarse)').matches
+    };
+
+    // Named Rig Node References
+    const rig = {
+      root: null,
+      subChassis: null,
+      facialArmor: null,
+      browArmor: null,
+      cheekArmor: null,
+      nasalChassis: null,
+      templeAssembly: null,
+      orbitalSocket: null,
+      upperLid: null,
+      lowerLid: null,
+      microDetails: null,
+      eyeballRig: null,
+      sclera: null,
+      pupilCore: null,
+      irisDish: null,
+      collimatorRings: null,
+      collimatorRingA: null,
+      collimatorRingB: null,
+      apertureBlades: null,
+      bladePivots: [],
+      cornea: null,
+      pistons: [],               // Animated telescoping hydraulic rods
+      lidSeamMats: [],
+      statusPinMats: []
+    };
+
+    // Materials & cached procedural finish maps
+    const matLib = {
+      armorPrimary: null,
+      armorSecondary: null,
+      armorDark: null,
+      chromeTrim: null,
+      cableMat: null,
+      irisShaderMat: null,
+      corneaMat: null,
+      finishCache: {}
+    };
+
+    const lights = {
+      socketGlow: null,
+      cyanAccent: null
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. ANATOMICAL FACIAL SURFACE CURVATURE & ALMOND SOCKET MATH
+    // -------------------------------------------------------------------------
+    /**
+     * Evaluates anatomical 3D facial curvature Z(x, y) around the orbital socket.
+     * Creates a true sculpted brow overhang, zygomatic cheekbone arch, nasal bridge,
+     * and natural skull wrap-around toward the temple so zero plates sit on a flat plane.
+     */
+    function faceZ(x, y) {
+      // Base cranial wrap curvature (wraps cleanly backward away from eye center)
+      const skullX = -0.044 * x * x;
+      const skullY = -0.028 * y * y;
+
+      // Aggressive overhanging supra-orbital cyber-brow ridge (y > 0.7)
+      const browRidge = 0.44 * Math.exp(-Math.pow((y - 1.38) / 0.85, 2)) * Math.exp(-Math.pow((x - 0.1) / 3.8, 2));
+
+      // Sweeping zygomatic cheekbone projection below the eye (y < -0.7)
+      const cheekRidge = 0.28 * Math.exp(-Math.pow((y + 1.48) / 0.92, 2)) * Math.exp(-Math.pow((x - 0.4) / 3.6, 2));
+
+      // Strong vertical medial nasal bridge rise on the left side (-x)
+      const nasalBridge = 0.34 * Math.exp(-Math.pow((x + 2.35) / 1.15, 2)) * Math.exp(-Math.pow(y / 2.2, 2));
+
+      // Subtle recessed temple step on the right lateral side (+x)
+      const templeRecess = -0.18 * Math.exp(-Math.pow((x - 3.3) / 1.4, 2)) * Math.exp(-Math.pow(y / 2.4, 2));
+
+      // Base orbital plane seated cleanly in front of the retracted eyelid arcs (r = 1.36)
+      return 1.24 + skullX + skullY + browRidge + cheekRidge + nasalBridge + templeRecess;
+    }
+
+    /**
+     * Evaluates an anatomical asymmetric cybernetic almond orbital contour.
+     * Inner medial tear duct (-x) is slightly sharper & lower; outer lateral corner (+x) lifts sleekly.
+     */
+    function getAlmondPoint(t, scaleX = 1.56, scaleY = 0.88) {
+      const c = Math.cos(t);
+      const s = Math.sin(t);
+      // Taper vertically into crisp almond corners
+      const yPinch = Math.pow(Math.max(0.0001, Math.abs(s)), 1.16) * Math.sign(s);
+      // Slight medial tear-duct dip & lateral brow lift
+      const cornerTilt = 0.085 * c;
+      const upperArch = s > 0 ? (0.065 * Math.sin(c * Math.PI * 0.5)) : (-0.03 * c);
+      return new THREE.Vector2(c * scaleX, yPinch * scaleY + cornerTilt * 0.38 + upperArch * (1 - Math.abs(c)));
+    }
+
+    /**
+     * Builds a watertight, smoothly curved, chamfered 3D armor plate directly mapped
+     * onto faceZ(x, y). Avoids flat boxy extrusions and yields crisp specular bevels.
+     * corners: [p00 (bottom-left), p10 (bottom-right), p11 (top-right), p01 (top-left)]
+     */
+    function createCurvedArmorPlateGeo(corners, thickness = 0.24, zOffset = 0.0, bevelInset = 0.065, bevelDrop = 0.05, segU = 10, segV = 8) {
+      const [p00, p10, p11, p01] = corners;
+
+      // Bilinear interpolation in 2D facial XY plane
+      function evalXY(u, v) {
+        const x0 = p00[0] + (p10[0] - p00[0]) * u;
+        const y0 = p00[1] + (p10[1] - p00[1]) * u;
+        const x1 = p01[0] + (p11[0] - p01[0]) * u;
+        const y1 = p01[1] + (p11[1] - p01[1]) * u;
+        return [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v];
+      }
+
+      // Build parameter stops along U and V including crisp chamfer border rings
+      const stopsU = [0, bevelInset];
+      for (let i = 1; i < segU; i++) stopsU.push(bevelInset + (1 - 2 * bevelInset) * (i / segU));
+      stopsU.push(1 - bevelInset, 1);
+
+      const stopsV = [0, bevelInset];
+      for (let j = 1; j < segV; j++) stopsV.push(bevelInset + (1 - 2 * bevelInset) * (j / segV));
+      stopsV.push(1 - bevelInset, 1);
+
+      const cols = stopsU.length;
+      const rows = stopsV.length;
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      // Front surface vertices (0 .. cols*rows - 1)
+      for (let j = 0; j < rows; j++) {
+        const v = stopsV[j];
+        const onEdgeV = (j === 0 || j === rows - 1);
+        for (let i = 0; i < cols; i++) {
+          const u = stopsU[i];
+          const onEdgeU = (i === 0 || i === cols - 1);
+          const [x, y] = evalXY(u, v);
+          const edgeDrop = (onEdgeU || onEdgeV) ? bevelDrop : 0;
+          const z = faceZ(x, y) + zOffset + thickness - edgeDrop;
+          positions.push(x, y, z);
+          // World-scale planar UVs so PBR carbon/brushed textures have consistent density everywhere
+          uvs.push(x * 0.28 + 0.5, y * 0.28 + 0.5);
+        }
+      }
+
+      // Back surface vertices (offset = cols*rows)
+      const backOffset = cols * rows;
+      for (let j = 0; j < rows; j++) {
+        const v = stopsV[j];
+        for (let i = 0; i < cols; i++) {
+          const u = stopsU[i];
+          const [x, y] = evalXY(u, v);
+          const z = faceZ(x, y) + zOffset;
+          positions.push(x, y, z);
+          uvs.push(x * 0.28 + 0.5, y * 0.28 + 0.5);
+        }
+      }
+
+      // Triangulate Front Face
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const a = j * cols + i;
+          const b = a + 1;
+          const c = a + cols;
+          const d = c + 1;
+          indices.push(a, b, d, a, d, c);
+        }
+      }
+
+      // Triangulate Back Face (reversed winding)
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const a = backOffset + j * cols + i;
+          const b = a + 1;
+          const c = a + cols;
+          const d = c + 1;
+          indices.push(a, d, b, a, c, d);
+        }
+      }
+
+      // Stitch Perimeter Side Walls (Watertight)
+      // Bottom edge (j = 0)
+      for (let i = 0; i < cols - 1; i++) {
+        const f0 = i, f1 = i + 1;
+        const b0 = backOffset + i, b1 = backOffset + i + 1;
+        indices.push(f0, b0, b1, f0, b1, f1);
+      }
+      // Top edge (j = rows - 1)
+      const topRow = (rows - 1) * cols;
+      for (let i = 0; i < cols - 1; i++) {
+        const f0 = topRow + i, f1 = topRow + i + 1;
+        const b0 = backOffset + topRow + i, b1 = backOffset + topRow + i + 1;
+        indices.push(f0, f1, b1, f0, b1, b0);
+      }
+      // Left edge (i = 0)
+      for (let j = 0; j < rows - 1; j++) {
+        const f0 = j * cols, f1 = (j + 1) * cols;
+        const b0 = backOffset + f0, b1 = backOffset + f1;
+        indices.push(f0, f1, b1, f0, b1, b0);
+      }
+      // Right edge (i = cols - 1)
+      for (let j = 0; j < rows - 1; j++) {
+        const f0 = j * cols + (cols - 1), f1 = (j + 1) * cols + (cols - 1);
+        const b0 = backOffset + f0, b1 = backOffset + f1;
+        indices.push(f0, b0, b1, f0, b1, f1);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    /**
+     * Builds a curved almond bezel ring conforming precisely to faceZ(x, y).
+     */
+    function createCurvedAlmondBezelGeo(inX, inY, outX, outY, depth, zOffset, radialSegs = 80) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      // 4 rings of vertices: FrontInner, FrontOuter, BackOuter, BackInner
+      for (let i = 0; i <= radialSegs; i++) {
+        const u = i / radialSegs;
+        const t = u * Math.PI * 2;
+        const pIn = getAlmondPoint(t, inX, inY);
+        const pOut = getAlmondPoint(t, outX, outY);
+        const zIn = faceZ(pIn.x, pIn.y) + zOffset;
+        const zOut = faceZ(pOut.x, pOut.y) + zOffset;
+
+        // 0: Front Inner (slightly chamfered inward)
+        positions.push(pIn.x, pIn.y, zIn + depth);
+        uvs.push(u * 4, 0);
+        // 1: Front Outer
+        positions.push(pOut.x, pOut.y, zOut + depth * 0.88);
+        uvs.push(u * 4, 0.35);
+        // 2: Back Outer
+        positions.push(pOut.x, pOut.y, zOut);
+        uvs.push(u * 4, 0.7);
+        // 3: Back Inner
+        positions.push(pIn.x, pIn.y, zIn - 0.08);
+        uvs.push(u * 4, 1.0);
+      }
+
+      for (let i = 0; i < radialSegs; i++) {
+        const base = i * 4;
+        const next = (i + 1) * 4;
+        // Front bevel face (0 -> 1)
+        indices.push(base + 0, base + 1, next + 1, base + 0, next + 1, next + 0);
+        // Outer wall (1 -> 2)
+        indices.push(base + 1, base + 2, next + 2, base + 1, next + 2, next + 1);
+        // Inner orbital cavity wall (3 -> 0)
+        indices.push(base + 3, base + 0, next + 0, base + 3, next + 0, next + 3);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. PROCEDURAL 1024px PBR TEXTURE GENERATORS (ZERO EXTERNAL IMAGES)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Generates 1024x1024 procedural albedo, bump, and roughness maps for the 3 armor finishes.
+     */
+    function getArmorFinishMaps(finishType) {
+      if (matLib.finishCache[finishType]) return matLib.finishCache[finishType];
+
+      const size = 1024;
+      const diffC = document.createElement('canvas');
+      const bumpC = document.createElement('canvas');
+      const roughC = document.createElement('canvas');
+      diffC.width = bumpC.width = roughC.width = size;
+      diffC.height = bumpC.height = roughC.height = size;
+
+      const dCtx = diffC.getContext('2d');
+      const bCtx = bumpC.getContext('2d');
+      const rCtx = roughC.getContext('2d');
+
+      if (finishType === 'carbon') {
+        // FORGED CARBON + MICRO WEAVE
+        dCtx.fillStyle = '#14161e';
+        dCtx.fillRect(0, 0, size, size);
+        bCtx.fillStyle = '#7c7c7c';
+        bCtx.fillRect(0, 0, size, size);
+        rCtx.fillStyle = '#5e5e5e';
+        rCtx.fillRect(0, 0, size, size);
+
+        // Marbled forged carbon composite flakes
+        for (let i = 0; i < 1600; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const w = 14 + Math.random() * 48;
+          const h = 5 + Math.random() * 18;
+          const ang = Math.random() * Math.PI;
+          const shade = 14 + Math.floor(Math.random() * 34);
+          const rough = 42 + Math.floor(Math.random() * 92);
+          const bump = 95 + Math.floor(Math.random() * 72);
+
+          dCtx.save();
+          dCtx.translate(x, y);
+          dCtx.rotate(ang);
+          dCtx.fillStyle = `rgba(${shade}, ${shade + 2}, ${shade + 8}, 0.72)`;
+          dCtx.fillRect(-w / 2, -h / 2, w, h);
+          dCtx.restore();
+
+          rCtx.save();
+          rCtx.translate(x, y);
+          rCtx.rotate(ang);
+          rCtx.fillStyle = `rgba(${rough}, ${rough}, ${rough}, 0.65)`;
+          rCtx.fillRect(-w / 2, -h / 2, w, h);
+          rCtx.restore();
+
+          bCtx.save();
+          bCtx.translate(x, y);
+          bCtx.rotate(ang);
+          bCtx.fillStyle = `rgba(${bump}, ${bump}, ${bump}, 0.42)`;
+          bCtx.fillRect(-w / 2, -h / 2, w, h);
+          bCtx.restore();
+        }
+
+        // Subtle micro-carbon diagonal weave overlay
+        bCtx.strokeStyle = 'rgba(210,210,220,0.12)';
+        bCtx.lineWidth = 1;
+        for (let k = -size; k < size * 2; k += 10) {
+          bCtx.beginPath();
+          bCtx.moveTo(k, 0);
+          bCtx.lineTo(k + size, size);
+          bCtx.stroke();
+        }
+      } else if (finishType === 'titanium') {
+        // BRUSHED TITANIUM (Directional anisotropic streaks & precision machined lines)
+        dCtx.fillStyle = '#2d3240';
+        dCtx.fillRect(0, 0, size, size);
+        bCtx.fillStyle = '#808080';
+        bCtx.fillRect(0, 0, size, size);
+        rCtx.fillStyle = '#484848';
+        rCtx.fillRect(0, 0, size, size);
+
+        for (let i = 0; i < 4200; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const len = 45 + Math.random() * 260;
+          const v = 36 + Math.floor(Math.random() * 34);
+          dCtx.fillStyle = `rgba(${v}, ${v + 4}, ${v + 12}, 0.34)`;
+          dCtx.fillRect(x, y, len, 1.2);
+
+          const bv = 108 + Math.floor(Math.random() * 48);
+          bCtx.fillStyle = `rgba(${bv}, ${bv}, ${bv}, 0.38)`;
+          bCtx.fillRect(x, y, len, 1.2);
+
+          const rv = 45 + Math.floor(Math.random() * 58);
+          rCtx.fillStyle = `rgba(${rv}, ${rv}, ${rv}, 0.32)`;
+          rCtx.fillRect(x, y, len, 1.4);
+        }
+      } else {
+        // WEATHERED GUNMETAL (Tactical slate with metallic edge scratches & micro pitting)
+        dCtx.fillStyle = '#1c1f28';
+        dCtx.fillRect(0, 0, size, size);
+        bCtx.fillStyle = '#7e7e7e';
+        bCtx.fillRect(0, 0, size, size);
+        rCtx.fillStyle = '#6c6c6c';
+        rCtx.fillRect(0, 0, size, size);
+
+        // Gritty mottled oxidation patches
+        for (let i = 0; i < 700; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const r = 8 + Math.random() * 42;
+          const v = 18 + Math.floor(Math.random() * 26);
+          dCtx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.22)`;
+          dCtx.beginPath();
+          dCtx.arc(x, y, r, 0, Math.PI * 2);
+          dCtx.fill();
+
+          const rv = 80 + Math.floor(Math.random() * 75);
+          rCtx.fillStyle = `rgba(${rv},${rv},${rv},0.25)`;
+          rCtx.beginPath();
+          rCtx.arc(x, y, r, 0, Math.PI * 2);
+          rCtx.fill();
+        }
+        // Fine metallic battle scratches catching bright specular light
+        for (let s = 0; s < 550; s++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const ang = (Math.random() - 0.5) * 1.4;
+          const len = 12 + Math.random() * 72;
+          dCtx.strokeStyle = 'rgba(135, 145, 168, 0.36)';
+          dCtx.lineWidth = 0.9 + Math.random() * 1.2;
+          dCtx.beginPath();
+          dCtx.moveTo(x, y);
+          dCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          dCtx.stroke();
+
+          bCtx.strokeStyle = 'rgba(35, 35, 35, 0.55)';
+          bCtx.lineWidth = 1.4;
+          bCtx.beginPath();
+          bCtx.moveTo(x, y);
+          bCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          bCtx.stroke();
+
+          rCtx.strokeStyle = 'rgba(28, 28, 28, 0.72)';
+          rCtx.lineWidth = 1.4;
+          rCtx.beginPath();
+          rCtx.moveTo(x, y);
+          rCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          rCtx.stroke();
+        }
+      }
+
+      // Precision CNC micro-panel seam lines shared across all finishes
+      bCtx.strokeStyle = 'rgba(25, 25, 30, 0.65)';
+      bCtx.lineWidth = 2;
+      rCtx.strokeStyle = 'rgba(165, 165, 165, 0.55)';
+      rCtx.lineWidth = 2.5;
+      for (let p = 256; p < size; p += 256) {
+        bCtx.beginPath(); bCtx.moveTo(0, p); bCtx.lineTo(size, p); bCtx.stroke();
+        bCtx.beginPath(); bCtx.moveTo(p, 0); bCtx.lineTo(p, size); bCtx.stroke();
+        rCtx.beginPath(); rCtx.moveTo(0, p); rCtx.lineTo(size, p); rCtx.stroke();
+        rCtx.beginPath(); rCtx.moveTo(p, 0); rCtx.lineTo(p, size); rCtx.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(diffC);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(2, 2);
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(bumpC);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(2, 2);
+      bumpMap.anisotropy = 8;
+
+      const roughnessMap = new THREE.CanvasTexture(roughC);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(2, 2);
+      roughnessMap.anisotropy = 8;
+
+      const bundle = { map, bumpMap, roughnessMap };
+      matLib.finishCache[finishType] = bundle;
+      return bundle;
+    }
+
+    /**
+     * Generates spiral braided hydraulic conduit bump & roughness maps.
+     */
+    function createBraidedConduitMaps() {
+      const size = 512;
+      const bumpC = document.createElement('canvas');
+      const roughC = document.createElement('canvas');
+      bumpC.width = roughC.width = size;
+      bumpC.height = roughC.height = size;
+      const bCtx = bumpC.getContext('2d');
+      const rCtx = roughC.getContext('2d');
+
+      bCtx.fillStyle = '#3a3a3a';
+      bCtx.fillRect(0, 0, size, size);
+      rCtx.fillStyle = '#888888';
+      rCtx.fillRect(0, 0, size, size);
+
+      // Crisscross spiral metallic hose braid
+      const step = 16;
+      for (let i = -size; i < size * 2; i += step) {
+        bCtx.strokeStyle = 'rgba(225, 225, 235, 0.72)';
+        bCtx.lineWidth = 6;
+        bCtx.beginPath(); bCtx.moveTo(i, 0); bCtx.lineTo(i + size, size); bCtx.stroke();
+
+        bCtx.strokeStyle = 'rgba(195, 195, 210, 0.62)';
+        bCtx.lineWidth = 5;
+        bCtx.beginPath(); bCtx.moveTo(i + size, 0); bCtx.lineTo(i, size); bCtx.stroke();
+
+        rCtx.strokeStyle = 'rgba(42, 42, 42, 0.7)';
+        rCtx.lineWidth = 5;
+        rCtx.beginPath(); rCtx.moveTo(i, 0); rCtx.lineTo(i + size, size); rCtx.stroke();
+        rCtx.beginPath(); rCtx.moveTo(i + size, 0); rCtx.lineTo(i, size); rCtx.stroke();
+      }
+
+      const bumpMap = new THREE.CanvasTexture(bumpC);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(16, 2);
+
+      const roughnessMap = new THREE.CanvasTexture(roughC);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(16, 2);
+
+      return { bumpMap, roughnessMap };
+    }
+
+    /**
+     * Generates dark hexagonal mesh & cooling louver texture for SubChassis backing.
+     */
+    function createHexSubChassisMaps() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#0a0b0f';
+      ctx.fillRect(0, 0, size, size);
+
+      const r = 18;
+      const dx = r * 1.5;
+      const dy = r * Math.sqrt(3);
+      ctx.strokeStyle = '#3b4052';
+      ctx.lineWidth = 3;
+
+      for (let row = -1; row < size / dy + 2; row++) {
+        for (let col = -1; col < size / dx + 2; col++) {
+          const cx = col * dx;
+          const cy = row * dy + (col % 2 === 0 ? 0 : dy / 2);
+          ctx.beginPath();
+          for (let s = 0; s < 6; s++) {
+            const a = (s * Math.PI) / 3;
+            const px = cx + Math.cos(a) * (r - 2);
+            const py = cy + Math.sin(a) * (r - 2);
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = '#06070a';
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 4);
+      return tex;
+    }
+
+    /**
+     * Generates dark obsidian ceramic Sclera texture with etched micro-circuit / biomechanical vein lines.
+     */
+    function createScleraMaps() {
+      const size = 1024;
+      const diffC = document.createElement('canvas');
+      const bumpC = document.createElement('canvas');
+      diffC.width = bumpC.width = size;
+      diffC.height = bumpC.height = size;
+      const ctx = diffC.getContext('2d');
+      const bCtx = bumpC.getContext('2d');
+
+      // Deep satin obsidian ceramic gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#07080d');
+      bg.addColorStop(0.5, '#131522');
+      bg.addColorStop(1, '#06070b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+
+      // Delicate etched micro-circuit traces & organic biomechanical vein forks
+      for (let i = 0; i < 65; i++) {
+        let x = Math.random() * size;
+        let y = 140 + Math.random() * (size - 280);
+        ctx.strokeStyle = i % 4 === 0 ? 'rgba(180, 120, 255, 0.14)' : 'rgba(110, 130, 175, 0.16)';
+        ctx.lineWidth = 1.0 + Math.random() * 1.4;
+        bCtx.strokeStyle = 'rgba(42, 42, 42, 0.55)';
+        bCtx.lineWidth = 1.6;
+
+        ctx.beginPath(); ctx.moveTo(x, y);
+        bCtx.beginPath(); bCtx.moveTo(x, y);
+        for (let seg = 0; seg < 6; seg++) {
+          x += (Math.random() - 0.5) * 95;
+          y += (Math.random() - 0.5) * 45;
+          ctx.lineTo(x, y);
+          bCtx.lineTo(x, y);
+        }
+        ctx.stroke();
+        bCtx.stroke();
+      }
+
+      // Precision machined concentric calibration rings
+      ctx.strokeStyle = 'rgba(160, 175, 220, 0.12)';
+      ctx.lineWidth = 1;
+      for (let y = 96; y < size; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(diffC);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(bumpC);
+      return { map, bumpMap };
+    }
+
+    /**
+     * Generates a Blender-ready 1024x1024 glowing fiber-optic Iris texture (albedo + emissive + bump)
+     * matching the currently selected Iris preset for clean .GLB export baking.
+     */
+    function createBakedIrisTextures(palette, pupilNorm = 0.32) {
+      const size = 1024;
+      const cx = size / 2;
+      const cy = size / 2;
+      const maxR = size * 0.49;
+
+      const c = document.createElement('canvas');
+      const b = document.createElement('canvas');
+      c.width = b.width = size;
+      c.height = b.height = size;
+      const ctx = c.getContext('2d');
+      const bCtx = b.getContext('2d');
+
+      ctx.fillStyle = '#020105';
+      ctx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#242424';
+      bCtx.fillRect(0, 0, size, size);
+
+      const base = ctx.createRadialGradient(cx, cy, maxR * pupilNorm, cx, cy, maxR);
+      base.addColorStop(0.0, '#000000');
+      base.addColorStop(0.08, palette.inner);
+      base.addColorStop(0.32, palette.mid);
+      base.addColorStop(0.76, palette.outer);
+      base.addColorStop(0.92, palette.accent);
+      base.addColorStop(1.0, '#04020a');
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Radial dark stromal canyons + blazing optical fibers
+      ctx.save();
+      ctx.translate(cx, cy);
+      bCtx.save();
+      bCtx.translate(cx, cy);
+
+      for (let i = 0; i < 240; i++) {
+        const a = (i / 240) * Math.PI * 2 + (Math.random() - 0.5) * 0.025;
+        ctx.strokeStyle = `rgba(3, 1, 8, ${0.48 + Math.random() * 0.35})`;
+        ctx.lineWidth = 2 + Math.random() * 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * maxR * pupilNorm, Math.sin(a) * maxR * pupilNorm);
+        ctx.lineTo(Math.cos(a) * maxR * 0.94, Math.sin(a) * maxR * 0.94);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < 720; i++) {
+        const a = (i / 720) * Math.PI * 2 + (Math.random() - 0.5) * 0.015;
+        const r0 = maxR * (pupilNorm + 0.01 + Math.random() * 0.05);
+        const r1 = maxR * (0.78 + Math.random() * 0.18);
+        const hot = Math.random() > 0.72;
+
+        const g = ctx.createLinearGradient(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
+        g.addColorStop(0, hot ? '#FFFFFF' : palette.inner);
+        g.addColorStop(0.35, palette.mid);
+        g.addColorStop(0.8, Math.random() > 0.78 ? palette.accent : palette.outer);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+
+        ctx.strokeStyle = g;
+        ctx.globalAlpha = hot ? 0.92 : 0.52;
+        ctx.lineWidth = hot ? 2.4 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        ctx.lineTo(Math.cos(a + (Math.random() - 0.5) * 0.03) * r1, Math.sin(a + (Math.random() - 0.5) * 0.03) * r1);
+        ctx.stroke();
+
+        bCtx.strokeStyle = hot ? 'rgba(230,230,230,0.7)' : 'rgba(155,155,155,0.4)';
+        bCtx.lineWidth = ctx.lineWidth;
+        bCtx.beginPath();
+        bCtx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        bCtx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        bCtx.stroke();
+      }
+
+      // Blazing inner collarette ring & HUD reticle ticks
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 9;
+      ctx.shadowColor = palette.mid;
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.arc(0, 0, maxR * (pupilNorm + 0.045), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      for (let t = 0; t < 72; t++) {
+        const a = (t / 72) * Math.PI * 2;
+        const maj = t % 6 === 0;
+        ctx.strokeStyle = maj ? '#FFFFFF' : palette.accent;
+        ctx.globalAlpha = maj ? 0.85 : 0.55;
+        ctx.lineWidth = maj ? 2.6 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * maxR * (maj ? 0.70 : 0.76), Math.sin(a) * maxR * (maj ? 0.70 : 0.76));
+        ctx.lineTo(Math.cos(a) * maxR * 0.84, Math.sin(a) * maxR * 0.84);
+        ctx.stroke();
+      }
+
+      // Pitch-black pupil opening
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.arc(0, 0, maxR * pupilNorm, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+      bCtx.restore();
+
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const emissiveMap = new THREE.CanvasTexture(c);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(b);
+      return { map, emissiveMap, bumpMap };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. CUSTOM GLSL PARALLAX FIBER-OPTIC IRIS SHADER (LIVE VIEWPORT)
+    // -------------------------------------------------------------------------
+    function createIrisShaderMaterial(palette) {
+      return new THREE.ShaderMaterial({
+        name: 'Iris_GLSL_ParallaxOptics',
+        uniforms: {
+          uTime: { value: 0 },
+          uPupilSize: { value: 0.30 },
+          uIntensity: { value: 1.85 },
+          uColorInner: { value: new THREE.Color(palette.inner) },
+          uColorMid: { value: new THREE.Color(palette.mid) },
+          uColorOuter: { value: new THREE.Color(palette.outer) },
+          uColorAccent: { value: new THREE.Color(palette.accent) }
+        },
+        vertexShader: /* glsl */`
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vRight;
+          varying vec3 vUp;
+          varying vec3 vForward;
+
+          void main() {
+            vUv = uv;
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPos = worldPosition.xyz;
+            mat3 m3 = mat3(modelMatrix);
+            vRight = normalize(m3 * vec3(1.0, 0.0, 0.0));
+            vUp = normalize(m3 * vec3(0.0, 1.0, 0.0));
+            vForward = normalize(m3 * vec3(0.0, 0.0, 1.0));
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
+          }
+        `,
+        fragmentShader: /* glsl */`
+          precision highp float;
+
+          uniform float uTime;
+          uniform float uPupilSize;
+          uniform float uIntensity;
+          uniform vec3 uColorInner;
+          uniform vec3 uColorMid;
+          uniform vec3 uColorOuter;
+          uniform vec3 uColorAccent;
+
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vRight;
+          varying vec3 vUp;
+          varying vec3 vForward;
+
+          // Compact deterministic hash & value noise
+          float hash21(vec2 p) {
+            p = fract(p * vec2(234.34, 435.345));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = hash21(i);
+            float b = hash21(i + vec2(1.0, 0.0));
+            float c = hash21(i + vec2(0.0, 1.0));
+            float d = hash21(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float amp = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += amp * noise(p);
+              p = p * 2.04 + vec2(13.1, 7.7);
+              amp *= 0.5;
+            }
+            return v;
+          }
+
+          // Multi-octave radial cybernetic fiber-optic pattern
+          float radialFibers(vec2 coord, float twist, float freq, float timeShift) {
+            float r = length(coord);
+            float ang = atan(coord.y, coord.x);
+            // Seamless periodic polar coordinates via cos/sin domain
+            vec2 polarA = vec2(cos(ang * freq + r * twist), sin(ang * freq + r * twist));
+            float f1 = fbm(polarA * 1.9 + vec2(r * 4.5 - timeShift, r * 2.1));
+            float fine = abs(sin(ang * (freq * 3.0) + f1 * 3.4 + r * 5.0));
+            return pow(clamp(f1 * 0.65 + fine * 0.55, 0.0, 1.0), 2.2);
+          }
+
+          void main() {
+            // Compute local-space view vector for real optical parallax depth
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 localV = vec3(dot(V, vRight), dot(V, vUp), max(0.32, dot(V, vForward)));
+            vec2 parallaxDir = localV.xy / localV.z;
+
+            vec2 baseP = (vUv - 0.5) * 2.0;
+            float baseR = length(baseP);
+            if (baseR > 1.0) discard;
+
+            // 3 Optical Parallax Layers (Deep plasma -> Mid fiber-optics -> Top HUD reticle)
+            vec2 pDeep = baseP - parallaxDir * 0.14 * (1.0 - baseR * 0.45);
+            vec2 pMid  = baseP - parallaxDir * 0.075 * (1.0 - baseR * 0.3);
+            vec2 pTop  = baseP - parallaxDir * 0.025;
+
+            float rDeep = length(pDeep);
+            float rMid  = length(pMid);
+            float rTop  = length(pTop);
+
+            // Dynamic organic energy pulse traveling radially outward
+            float pulseWave = 0.88 + 0.12 * sin(uTime * 2.6 - rMid * 9.0);
+
+            // Layer 1: Deep volumetric neon stromal glow
+            float deepFibers = radialFibers(pDeep, 1.8, 12.0, uTime * 0.18);
+            vec3 colDeep = mix(uColorOuter * 0.35, uColorMid * 1.15, deepFibers);
+
+            // Layer 2: Crisp glowing mid fiber-optic striations
+            float midFibers = radialFibers(pMid, -2.4, 20.0, -uTime * 0.25);
+            float hotFilaments = pow(radialFibers(pMid, 3.1, 34.0, uTime * 0.35), 2.1);
+            vec3 colMid = mix(uColorOuter, uColorMid, midFibers) * (0.65 + 1.1 * midFibers);
+            colMid += uColorInner * hotFilaments * 1.65;
+
+            // Combine deep & mid optical stroma
+            vec3 color = mix(colDeep, colMid, 0.72) * pulseWave;
+
+            // Blazing inner collarette energy ring hugging the dynamic pupil border
+            float collaretteDist = abs(rMid - (uPupilSize + 0.065));
+            float collaretteCore = exp(-collaretteDist * 38.0);
+            float collaretteHalo = exp(-collaretteDist * 11.0);
+            color += uColorInner * collaretteCore * 2.4 + uColorMid * collaretteHalo * 0.95;
+
+            // Secondary harmonic micro-ring
+            float midRingDist = abs(rMid - (uPupilSize + 0.17));
+            color += uColorInner * exp(-midRingDist * 55.0) * 0.8;
+
+            // Layer 3: Fine rotating mechanical HUD reticle arcs & calibration ticks
+            float angTop = atan(pTop.y, pTop.x);
+            float rotA = angTop + uTime * 0.22;
+            float rotB = angTop - uTime * 0.14;
+
+            // Segmented precision arc at r = 0.66
+            float segMask = step(0.18, fract((rotA / 6.2831853) * 12.0));
+            float arcLine = smoothstep(0.013, 0.002, abs(rTop - 0.66)) * segMask;
+            color += uColorInner * arcLine * 0.85;
+
+            // 72 radial degree ticks near outer rim (0.74 - 0.83)
+            float tickBand = smoothstep(0.73, 0.745, rTop) * (1.0 - smoothstep(0.825, 0.84, rTop));
+            float fineTicks = pow(max(0.0, cos(rotB * 72.0)), 18.0);
+            float majorTicks = pow(max(0.0, cos(rotB * 12.0)), 40.0);
+            color += mix(uColorAccent, uColorInner, majorTicks) * tickBand * (fineTicks * 0.55 + majorTicks * 1.2);
+
+            // Outer electric crimson / accent limbal corona
+            float limbal = smoothstep(0.78, 0.90, baseR) * (1.0 - smoothstep(0.92, 0.99, baseR));
+            color += uColorAccent * limbal * 1.25;
+
+            // Dark outer mechanical socket bezel shadow vignette
+            float outerBezel = 1.0 - smoothstep(0.87, 0.995, baseR);
+            color *= outerBezel;
+
+            // Deep pitch-black concave pupil void (with crisp illuminated inner rim)
+            float pupilMask = smoothstep(uPupilSize - 0.012, uPupilSize + 0.025, rDeep);
+            color *= pupilMask;
+
+            // Subtle concave ambient occlusion near outer rim & inner recess
+            float ao = 0.72 + 0.28 * smoothstep(0.15, 0.55, rMid);
+            color *= ao * uIntensity;
+
+            gl_FragColor = vec4(color, 1.0);
+          }
+        `
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. PROCEDURAL STUDIO HDRI ENVIRONMENT (THREE.PMREMGenerator)
+    // -------------------------------------------------------------------------
+    function createStudioEnvironment(renderer) {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x030306);
+
+      // Helper to add HDR-intensity emissive softbox strips
+      function addLightPanel(w, h, colorHex, intensity, pos, lookTarget) {
+        const col = new THREE.Color(colorHex).multiplyScalar(intensity);
+        const geo = new THREE.PlaneGeometry(w, h);
+        const mat = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        mesh.lookAt(lookTarget[0], lookTarget[1], lookTarget[2]);
+        envScene.add(mesh);
+      }
+
+      // Cool overhead softbox strip (creates crisp white-silver top specular highlights on bevels & cornea)
+      addLightPanel(18, 3.2, 0xe8f1ff, 3.8, [0, 11, 5], [0, 0, 0]);
+      addLightPanel(6, 1.4, 0xffffff, 5.2, [-2.5, 6.5, 9], [0, 0, 0]);
+
+      // Vibrant electric magenta-violet left key light bar (#D926FF)
+      addLightPanel(5.5, 16, 0xd926ff, 5.4, [-12, 3, 6], [0, 0, 0]);
+      addLightPanel(4.0, 10, 0x9d4edd, 3.6, [-9, -4, 7], [0, 0, 0]);
+
+      // Cool cyan-blue right rim light bar (#38BDF8)
+      addLightPanel(5.0, 15, 0x38bdf8, 4.6, [12, 2.5, 5], [0, 0, 0]);
+      addLightPanel(3.5, 8, 0x7dd3fc, 3.2, [9, 6, 4], [0, 0, 0]);
+
+      // Soft electric crimson under-fill bar (#FF2A54)
+      addLightPanel(14, 3.5, 0xff2a54, 3.0, [0, -10, 6], [0, 0, 0]);
+
+      // Subtle architectural specular floor bounce
+      addLightPanel(20, 20, 0x161224, 0.6, [0, -12, 0], [0, 0, 0]);
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const rt = pmrem.fromScene(envScene, 0.032);
+      pmrem.dispose();
+
+      // Dispose temporary studio geometries/materials
+      envScene.traverse(o => {
+        if (o.isMesh) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
+      });
+
+      return rt.texture;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. BUILD THE 240+ PART HYPER-DETAILED BIOMECHANICAL EYE RIG
+    // -------------------------------------------------------------------------
+    function buildCyberneticEyeV2(scene) {
+      const finishMaps = getArmorFinishMaps(state.armorFinish);
+      const braidMaps = createBraidedConduitMaps();
+      const hexTex = createHexSubChassisMaps();
+      const scleraMaps = createScleraMaps();
+
+      // Shared PBR Materials tuned for rich studio HDRI reflections (r160 envMapIntensity)
+      const armorPrimary = new THREE.MeshStandardMaterial({
+        name: 'Armor_Primary_PBR',
+        color: 0xffffff,
+        map: finishMaps.map,
+        bumpMap: finishMaps.bumpMap,
+        bumpScale: 0.032,
+        roughnessMap: finishMaps.roughnessMap,
+        metalness: 0.84,
+        roughness: 0.36,
+        envMapIntensity: 1.55
+      });
+
+      const armorSecondary = new THREE.MeshStandardMaterial({
+        name: 'Armor_Secondary_BevelPBR',
+        color: 0xd0d6e6,
+        map: finishMaps.map,
+        bumpMap: finishMaps.bumpMap,
+        bumpScale: 0.025,
+        roughnessMap: finishMaps.roughnessMap,
+        metalness: 0.92,
+        roughness: 0.28,
+        envMapIntensity: 1.75
+      });
+
+      const armorDark = new THREE.MeshStandardMaterial({
+        name: 'Armor_Recessed_DarkPBR',
+        color: 0x767c90,
+        map: finishMaps.map,
+        bumpMap: finishMaps.bumpMap,
+        bumpScale: 0.04,
+        roughnessMap: finishMaps.roughnessMap,
+        metalness: 0.80,
+        roughness: 0.44,
+        envMapIntensity: 1.25
+      });
+
+      const chromeTrim = new THREE.MeshStandardMaterial({
+        name: 'Machined_DarkChrome',
+        color: 0x8b95ab,
+        metalness: 0.98,
+        roughness: 0.14,
+        envMapIntensity: 2.0
+      });
+
+      const mirrorPistonChrome = new THREE.MeshStandardMaterial({
+        name: 'Hydraulic_PistonChrome',
+        color: 0xdbe4f5,
+        metalness: 1.0,
+        roughness: 0.08,
+        envMapIntensity: 2.2
+      });
+
+      const cableMat = new THREE.MeshStandardMaterial({
+        name: 'Braided_HydraulicConduit',
+        color: 0x222633,
+        metalness: 0.82,
+        roughness: 0.34,
+        bumpMap: braidMaps.bumpMap,
+        bumpScale: 0.055,
+        roughnessMap: braidMaps.roughnessMap,
+        envMapIntensity: 1.5
+      });
+
+      const gasketMat = new THREE.MeshStandardMaterial({
+        name: 'Carbon_OrbitalGasket',
+        color: 0x11131a,
+        metalness: 0.55,
+        roughness: 0.62,
+        bumpMap: braidMaps.bumpMap,
+        bumpScale: 0.03,
+        envMapIntensity: 1.0
+      });
+
+      const subChassisMat = new THREE.MeshStandardMaterial({
+        name: 'SubChassis_HexMesh',
+        color: 0x242838,
+        map: hexTex,
+        bumpMap: hexTex,
+        bumpScale: 0.06,
+        metalness: 0.88,
+        roughness: 0.48,
+        envMapIntensity: 1.1
+      });
+
+      const lidSeamMat = new THREE.MeshStandardMaterial({
+        name: 'Eyelid_BacklitSlit',
+        color: 0x1a0824,
+        emissive: new THREE.Color(state.activeIris.mid),
+        emissiveIntensity: 0.6,
+        metalness: 0.4,
+        roughness: 0.25
+      });
+      rig.lidSeamMats.push(lidSeamMat);
+
+      const statusPinMat = new THREE.MeshStandardMaterial({
+        name: 'FiberOptic_StatusPin',
+        color: 0x220818,
+        emissive: new THREE.Color(state.activeIris.accent),
+        emissiveIntensity: 2.2,
+        metalness: 0.2,
+        roughness: 0.2
+      });
+      rig.statusPinMats.push(statusPinMat);
+
+      matLib.armorPrimary = armorPrimary;
+      matLib.armorSecondary = armorSecondary;
+      matLib.armorDark = armorDark;
+      matLib.chromeTrim = chromeTrim;
+      matLib.cableMat = cableMat;
+
+      // Root Assembly
+      const root = new THREE.Group();
+      root.name = 'CyberneticEye_Root';
+      rig.root = root;
+      scene.add(root);
+
+      // =======================================================================
+      // LAYER 0: SUBCHASSIS (Curved Deep Hexagonal Mechanical Backing — Zero Voids)
+      // =======================================================================
+      const subChassis = new THREE.Group();
+      subChassis.name = 'SubChassis';
+      rig.subChassis = subChassis;
+      root.add(subChassis);
+
+      // Curved continuous dark hex backing plate with almond eye cavity cutout
+      const backCols = 64;
+      const backRows = 44;
+      const backW = 16.5;
+      const backH = 11.0;
+      const backGeo = new THREE.PlaneGeometry(backW, backH, backCols, backRows);
+      const bPos = backGeo.attributes.position;
+      for (let i = 0; i < bPos.count; i++) {
+        const vx = bPos.getX(i);
+        const vy = bPos.getY(i);
+        // Push vertices inside the eye socket deeply behind the eyeball so the eye cavity stays open
+        const normEye = Math.hypot(vx / 1.44, vy / 0.84);
+        let vz = faceZ(vx, vy) - 0.16;
+        if (normEye < 1.05) {
+          vz -= (1.05 - normEye) * 3.8;
+        }
+        bPos.setZ(i, vz);
+      }
+      backGeo.computeVertexNormals();
+      const subShellMesh = new THREE.Mesh(backGeo, subChassisMat);
+      subShellMesh.name = 'SubChassis_HexBacking';
+      subChassis.add(subShellMesh);
+
+      // 14 Recessed Radial Structural Sub-Frame Struts around the orbital perimeter
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        const pIn = getAlmondPoint(ang, 1.52, 0.88);
+        const pOut = getAlmondPoint(ang, 4.4, 2.9);
+        const midX = (pIn.x + pOut.x) * 0.5;
+        const midY = (pIn.y + pOut.y) * 0.5;
+        const len = Math.hypot(pOut.x - pIn.x, pOut.y - pIn.y);
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(len, 0.14, 0.14), armorDark);
+        strut.name = `SubFrame_Strut_${i + 1}`;
+        strut.position.set(midX, midY, faceZ(midX, midY) - 0.04);
+        strut.rotation.z = Math.atan2(pOut.y - pIn.y, pOut.x - pIn.x);
+        subChassis.add(strut);
+      }
+
+      // =======================================================================
+      // LAYER 1: FACIAL ARMOR (Edge-to-Edge Curved Biomechanical Plates)
+      // =======================================================================
+      const facialArmor = new THREE.Group();
+      facialArmor.name = 'FacialArmor';
+      rig.facialArmor = facialArmor;
+      root.add(facialArmor);
+
+      const browArmor = new THREE.Group();
+      browArmor.name = 'BrowArmor';
+      rig.browArmor = browArmor;
+      facialArmor.add(browArmor);
+
+      const cheekArmor = new THREE.Group();
+      cheekArmor.name = 'CheekArmor';
+      rig.cheekArmor = cheekArmor;
+      facialArmor.add(cheekArmor);
+
+      const nasalChassis = new THREE.Group();
+      nasalChassis.name = 'NasalChassis';
+      rig.nasalChassis = nasalChassis;
+      facialArmor.add(nasalChassis);
+
+      const templeAssembly = new THREE.Group();
+      templeAssembly.name = 'TempleAssembly';
+      rig.templeAssembly = templeAssembly;
+      facialArmor.add(templeAssembly);
+
+      function addCurvedPlate(parent, name, corners, thickness, zOff, mat, bevel = 0.065) {
+        const geo = createCurvedArmorPlateGeo(corners, thickness, zOff, bevel, 0.055, 10, 8);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.name = name;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      // --- A) BROW ARMOR (9 Sculpted Overlapping Furrowed Cyber-Brow Plates) ---
+      // Central heavy brow keystone overhanging top of eye
+      addCurvedPlate(browArmor, 'Brow_KeystoneCore', [[-1.15, 0.96], [1.18, 1.02], [1.45, 2.02], [-1.38, 1.98]], 0.34, 0.18, armorSecondary);
+      // Heavy overhanging brow visor blade right above upper socket
+      addCurvedPlate(browArmor, 'Brow_OverhangBlade_C', [[-1.32, 0.86], [1.35, 0.92], [1.12, 1.32], [-1.08, 1.28]], 0.24, 0.32, armorPrimary, 0.08);
+      // Medial left brow wedge (aggressive downward furrow toward nose)
+      addCurvedPlate(browArmor, 'Brow_MedialWedge_L', [[-2.65, 0.65], [-1.12, 0.94], [-1.38, 2.04], [-3.15, 1.82]], 0.30, 0.14, armorPrimary);
+      // Lateral right brow sweep (curving up toward temple)
+      addCurvedPlate(browArmor, 'Brow_LateralSweep_R', [[1.16, 1.00], [2.75, 0.72], [3.35, 1.92], [1.44, 2.04]], 0.30, 0.14, armorPrimary);
+      // Upper central forehead crown shield
+      addCurvedPlate(browArmor, 'Brow_ForeheadCrown_C', [[-1.65, 1.96], [1.72, 1.98], [2.15, 3.65], [-2.15, 3.65]], 0.28, 0.08, armorPrimary);
+      // Upper left & right cranial side plates
+      addCurvedPlate(browArmor, 'Brow_CranialWing_L', [[-4.85, 1.78], [-1.58, 1.96], [-2.12, 3.85], [-6.2, 3.65]], 0.26, 0.05, armorDark);
+      addCurvedPlate(browArmor, 'Brow_CranialWing_R', [[1.66, 1.98], [5.1, 1.85], [6.4, 3.75], [2.12, 3.85]], 0.26, 0.05, armorDark);
+      // Top frame extensions for ultrawide / tall viewports
+      addCurvedPlate(browArmor, 'Brow_TopCap_L', [[-6.8, 3.55], [0.05, 3.58], [0.05, 5.4], [-7.4, 5.4]], 0.24, 0.02, armorDark);
+      addCurvedPlate(browArmor, 'Brow_TopCap_R', [[-0.05, 3.58], [6.8, 3.55], [7.4, 5.4], [-0.05, 5.4]], 0.24, 0.02, armorDark);
+      // Sharp machined brow crest accent strip
+      addCurvedPlate(browArmor, 'Brow_MachinedCrest', [[-0.95, 1.88], [0.95, 1.90], [0.75, 2.28], [-0.75, 2.28]], 0.16, 0.36, chromeTrim, 0.1);
+
+      // --- B) CHEEK ARMOR (10 Interlocking Stepped Zygomatic Plates) ---
+      // Primary sub-orbital cheekbone saddle
+      addCurvedPlate(cheekArmor, 'Cheek_OrbitalSaddle_C', [[-1.25, -1.78], [1.32, -1.74], [1.18, -0.94], [-1.14, -0.96]], 0.28, 0.16, armorSecondary);
+      // Lower orbital lip shield
+      addCurvedPlate(cheekArmor, 'Cheek_SubRimLip', [[-1.08, -1.26], [1.14, -1.22], [1.32, -0.88], [-1.26, -0.92]], 0.18, 0.28, armorPrimary, 0.09);
+      // Medial lower cheek plate (sweeping beside nasal bridge)
+      addCurvedPlate(cheekArmor, 'Cheek_MedialPlate_L', [[-3.1, -2.05], [-1.22, -1.76], [-1.14, -0.94], [-2.55, -0.68]], 0.28, 0.12, armorPrimary);
+      // Lateral zygomatic arch sweep (sweeping under temple)
+      addCurvedPlate(cheekArmor, 'Cheek_ZygomaticArch_R', [[1.28, -1.74], [3.35, -1.92], [2.72, -0.68], [1.16, -0.92]], 0.30, 0.14, armorPrimary);
+      // Stepped mid-cheek overlapping armor shingles
+      addCurvedPlate(cheekArmor, 'Cheek_LowerCenterPlate', [[-1.78, -3.35], [1.85, -3.32], [1.45, -1.72], [-1.42, -1.75]], 0.26, 0.08, armorPrimary);
+      addCurvedPlate(cheekArmor, 'Cheek_FlankLower_L', [[-5.4, -3.55], [-1.72, -3.34], [-1.38, -1.74], [-4.65, -1.65]], 0.24, 0.04, armorDark);
+      addCurvedPlate(cheekArmor, 'Cheek_FlankLower_R', [[1.78, -3.32], [5.65, -3.45], [4.95, -1.58], [1.42, -1.72]], 0.25, 0.05, armorDark);
+      // Bottom jaw/collar armor frame extensions
+      addCurvedPlate(cheekArmor, 'Cheek_BottomCap_L', [[-7.2, -5.4], [0.05, -5.4], [0.05, -3.28], [-6.8, -3.45]], 0.22, 0.01, armorDark);
+      addCurvedPlate(cheekArmor, 'Cheek_BottomCap_R', [[-0.05, -5.4], [7.2, -5.4], [6.8, -3.38], [-0.05, -3.28]], 0.22, 0.01, armorDark);
+      // Chrome zygomatic structural brace
+      addCurvedPlate(cheekArmor, 'Cheek_ZygomaticBrace', [[0.85, -2.06], [2.55, -1.78], [2.42, -1.48], [0.78, -1.74]], 0.15, 0.32, chromeTrim, 0.1);
+
+      // --- C) NASAL CHASSIS (Left Medial Bridge Plates + Recessed Tear-Duct Sensor) ---
+      addCurvedPlate(nasalChassis, 'Nasal_BridgeSpine_Top', [[-3.35, -0.15], [-1.85, 0.12], [-2.12, 1.35], [-3.85, 1.25]], 0.34, 0.16, armorSecondary);
+      addCurvedPlate(nasalChassis, 'Nasal_BridgeSpine_Bot', [[-3.85, -1.35], [-2.12, -1.32], [-1.85, -0.10], [-3.35, 0.12]], 0.32, 0.14, armorPrimary);
+      addCurvedPlate(nasalChassis, 'Nasal_OuterFlank_L1', [[-6.8, -1.75], [-3.25, -1.42], [-3.15, 0.25], [-6.8, 0.25]], 0.26, 0.06, armorDark);
+      addCurvedPlate(nasalChassis, 'Nasal_OuterFlank_L2', [[-6.8, 0.18], [-3.15, 0.18], [-3.25, 1.88], [-6.8, 1.98]], 0.26, 0.06, armorDark);
+      addCurvedPlate(nasalChassis, 'Nasal_CenterCrest', [[-2.92, -0.78], [-2.42, -0.78], [-2.42, 0.78], [-2.92, 0.78]], 0.18, 0.36, chromeTrim, 0.12);
+      addCurvedPlate(nasalChassis, 'Nasal_FarEdgePlate', [[-7.8, -3.6], [-5.8, -3.4], [-5.8, 3.6], [-7.8, 3.6]], 0.22, 0.0, armorDark);
+
+      // Recessed Medial Tear-Duct Optical Micro-Sensor (at inner left corner of almond socket)
+      const sensorGroup = new THREE.Group();
+      sensorGroup.name = 'TearDuct_MicroSensor';
+      const sX = -1.66, sY = -0.10;
+      sensorGroup.position.set(sX, sY, faceZ(sX, sY) + 0.18);
+      sensorGroup.rotation.y = 0.28;
+      const sensorCollar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 12, 28), chromeTrim);
+      sensorCollar.name = 'TearDuct_Bezel';
+      const sensorLens = new THREE.Mesh(
+        new THREE.SphereGeometry(0.088, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshPhysicalMaterial({ color: 0x06060a, metalness: 0.2, roughness: 0.05, clearcoat: 1.0 })
+      );
+      sensorLens.rotation.x = Math.PI / 2;
+      sensorLens.name = 'TearDuct_Lens';
+      const sensorLedRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 24), statusPinMat);
+      sensorLedRing.position.z = 0.025;
+      sensorLedRing.name = 'TearDuct_LEDRing';
+      sensorGroup.add(sensorCollar, sensorLens, sensorLedRing);
+      nasalChassis.add(sensorGroup);
+
+      // --- D) TEMPLE ASSEMBLY (Stepped Fins, Heat-Sink Louvers & 2 Telescoping Micro-Pistons) ---
+      addCurvedPlate(templeAssembly, 'Temple_PrimaryWing_Top', [[1.92, 0.08], [4.15, 0.18], [4.55, 1.55], [2.15, 1.28]], 0.30, 0.12, armorSecondary);
+      addCurvedPlate(templeAssembly, 'Temple_PrimaryWing_Bot', [[2.15, -1.25], [4.55, -1.52], [4.15, -0.15], [1.92, -0.06]], 0.30, 0.12, armorPrimary);
+      addCurvedPlate(templeAssembly, 'Temple_OuterShroud_R', [[4.12, -1.85], [7.6, -2.2], [7.6, 2.25], [4.12, 1.88]], 0.24, 0.02, armorDark);
+
+      // 4 Stepped Lateral Armor Fins cascading back along the right temple
+      for (let f = 0; f < 4; f++) {
+        const y0 = -1.15 + f * 0.62;
+        const xBase = 3.55 + f * 0.16;
+        addCurvedPlate(
+          templeAssembly,
+          `Temple_SteppedFin_${f + 1}`,
+          [[xBase, y0], [xBase + 1.85, y0 + 0.12], [xBase + 1.75, y0 + 0.44], [xBase - 0.08, y0 + 0.34]],
+          0.20, 0.22 - f * 0.02, f % 2 === 0 ? armorSecondary : chromeTrim, 0.1
+        );
+      }
+
+      // 2 Recessed Heat-Sink Louver Vent Banks (8 angled chrome cooling slats each = 16 meshes)
+      const louverGeo = new THREE.BoxGeometry(0.95, 0.055, 0.18);
+      const ventBanks = [
+        { name: 'HeatSink_UpperTemple', x: 3.15, y: 2.15, rotZ: -0.28 },
+        { name: 'HeatSink_LowerTemple', x: 3.15, y: -2.05, rotZ: 0.26 }
+      ];
+      ventBanks.forEach(vb => {
+        const bank = new THREE.Group();
+        bank.name = vb.name;
+        bank.position.set(vb.x, vb.y, faceZ(vb.x, vb.y) + 0.16);
+        bank.rotation.z = vb.rotZ;
+        bank.rotation.y = -0.24;
+        for (let s = 0; s < 8; s++) {
+          const slat = new THREE.Mesh(louverGeo, s % 2 === 0 ? chromeTrim : armorDark);
+          slat.name = `${vb.name}_Slat_${s + 1}`;
+          slat.position.y = (s - 3.5) * 0.105;
+          slat.rotation.x = 0.38;
+          bank.add(slat);
+        }
+        templeAssembly.add(bank);
+      });
+
+      // 2 FUNCTIONAL TELESCOPING HYDRAULIC MICRO-PISTONS (Physically compress/extend during blink!)
+      const pistonSpecs = [
+        { name: 'HydraulicPiston_Upper', pA: [1.85, 0.62], pB: [3.25, 1.12] },
+        { name: 'HydraulicPiston_Lower', pA: [1.85, -0.58], pB: [3.25, -1.06] }
+      ];
+      pistonSpecs.forEach(ps => {
+        const vA = new THREE.Vector3(ps.pA[0], ps.pA[1], faceZ(ps.pA[0], ps.pA[1]) + 0.34);
+        const vB = new THREE.Vector3(ps.pB[0], ps.pB[1], faceZ(ps.pB[0], ps.pB[1]) + 0.30);
+        const dir = new THREE.Vector3().subVectors(vB, vA);
+        const dist = dir.length();
+        const dirN = dir.clone().normalize();
+
+        const pGroup = new THREE.Group();
+        pGroup.name = ps.name;
+        pGroup.position.copy(vA);
+        pGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirN);
+
+        // Anchor clevis pin at socket end
+        const clevisA = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), chromeTrim);
+        clevisA.rotation.z = Math.PI / 2;
+        clevisA.name = `${ps.name}_ClevisA`;
+        pGroup.add(clevisA);
+
+        // Outer machined dark-titanium hydraulic barrel
+        const barrelLen = dist * 0.54;
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, barrelLen, 16), armorSecondary);
+        barrel.position.y = dist - barrelLen * 0.5;
+        barrel.name = `${ps.name}_Cylinder`;
+        pGroup.add(barrel);
+
+        // Machined compression gland collar
+        const gland = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.09, 16), chromeTrim);
+        gland.position.y = dist - barrelLen;
+        gland.name = `${ps.name}_Collar`;
+        pGroup.add(gland);
+
+        // Telescoping mirror-chrome sliding piston rod
+        const rodLen = dist * 0.72;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, rodLen, 14), mirrorPistonChrome);
+        const restRodY = rodLen * 0.52;
+        rod.position.y = restRodY;
+        rod.name = `${ps.name}_ChromeRod`;
+        pGroup.add(rod);
+
+        // Anchor clevis pin at temple end
+        const clevisB = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 12), chromeTrim);
+        clevisB.rotation.z = Math.PI / 2;
+        clevisB.position.y = dist;
+        clevisB.name = `${ps.name}_ClevisB`;
+        pGroup.add(clevisB);
+
+        templeAssembly.add(pGroup);
+        rig.pistons.push({ rod, restY: restRodY });
+      });
+
+      // =======================================================================
+      // LAYER 2: ORBITAL SOCKET (Stepped Almond Bezels, Gasket & Guide Tracks)
+      // =======================================================================
+      const orbitalSocket = new THREE.Group();
+      orbitalSocket.name = 'OrbitalSocket';
+      rig.orbitalSocket = orbitalSocket;
+      root.add(orbitalSocket);
+
+      // 3 Stepped Curved Almond Bezels hugging the socket opening
+      const outerBezel = new THREE.Mesh(createCurvedAlmondBezelGeo(1.62, 0.94, 1.98, 1.22, 0.24, 0.12), armorSecondary);
+      outerBezel.name = 'OrbitalBezel_OuterStep';
+      orbitalSocket.add(outerBezel);
+
+      const midChromeBezel = new THREE.Mesh(createCurvedAlmondBezelGeo(1.50, 0.85, 1.66, 0.96, 0.28, 0.08), chromeTrim);
+      midChromeBezel.name = 'OrbitalBezel_MachinedRim';
+      orbitalSocket.add(midChromeBezel);
+
+      const innerCavityBezel = new THREE.Mesh(createCurvedAlmondBezelGeo(1.38, 0.78, 1.52, 0.86, 0.34, -0.04), armorDark);
+      innerCavityBezel.name = 'OrbitalBezel_InnerSeat';
+      orbitalSocket.add(innerCavityBezel);
+
+      // 18 Ribbed Dark-Carbon Inner Gasket Seal Segments around the orbital rim
+      const gasketSegGeo = new THREE.BoxGeometry(0.11, 0.16, 0.24);
+      for (let g = 0; g < 18; g++) {
+        const t = (g / 18) * Math.PI * 2;
+        const pt = getAlmondPoint(t, 1.47, 0.84);
+        const ptNext = getAlmondPoint(t + 0.05, 1.47, 0.84);
+        const seg = new THREE.Mesh(gasketSegGeo, gasketMat);
+        seg.name = `OrbitalGasket_Rib_${g + 1}`;
+        seg.position.set(pt.x, pt.y, faceZ(pt.x, pt.y) + 0.02);
+        seg.rotation.z = Math.atan2(ptNext.y - pt.y, ptNext.x - pt.x);
+        orbitalSocket.add(seg);
+      }
+
+      // Precision Curved Chrome Eyelid Guide Tracks (Upper & Lower Left/Right rails)
+      const trackAngles = [
+        { name: 'LidGuideTrack_UpperL', a0: 0.35, a1: 1.25 },
+        { name: 'LidGuideTrack_UpperR', a0: 1.88, a1: 2.78 },
+        { name: 'LidGuideTrack_LowerL', a0: -2.78, a1: -1.88 },
+        { name: 'LidGuideTrack_LowerR', a0: -1.25, a1: -0.35 }
+      ];
+      trackAngles.forEach(tr => {
+        const pts = [];
+        for (let k = 0; k <= 10; k++) {
+          const a = tr.a0 + (tr.a1 - tr.a0) * (k / 10);
+          const p = getAlmondPoint(a, 1.56, 0.89);
+          pts.push(new THREE.Vector3(p.x, p.y, faceZ(p.x, p.y) + 0.26));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const rail = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.026, 8, false), chromeTrim);
+        rail.name = tr.name;
+        orbitalSocket.add(rail);
+      });
+
+      // =======================================================================
+      // LAYER 3: MULTI-SEGMENTED ARTICULATED EYELIDS (Pivoted at 0, 0, 0)
+      // =======================================================================
+
+      // --- UPPER LID (R = 1.33 .. 1.365) ---
+      const upperLid = new THREE.Group();
+      upperLid.name = 'UpperLid';
+      upperLid.position.set(0, 0, 0);
+      rig.upperLid = upperLid;
+      root.add(upperLid);
+
+      // 3 Overlapping Shingled Curved Titanium Armor Segments
+      const upperBands = [
+        { name: 'UpperLid_ArmorSeg_Front', r: 1.335, thetaStart: Math.PI * 0.34, thetaLen: Math.PI * 0.16, mat: armorSecondary },
+        { name: 'UpperLid_ArmorSeg_Mid',   r: 1.352, thetaStart: Math.PI * 0.21, thetaLen: Math.PI * 0.15, mat: armorPrimary },
+        { name: 'UpperLid_ArmorSeg_Rear',  r: 1.368, thetaStart: Math.PI * 0.08, thetaLen: Math.PI * 0.15, mat: armorDark }
+      ];
+      upperBands.forEach(b => {
+        const segGeo = new THREE.SphereGeometry(b.r, 56, 16, 0, Math.PI, b.thetaStart, b.thetaLen);
+        const mesh = new THREE.Mesh(segGeo, b.mat);
+        mesh.name = b.name;
+        upperLid.add(mesh);
+      });
+
+      // Recessed Structural Ribbed Spine across UpperLid (7 radial chrome ribs)
+      for (let r = 0; r < 7; r++) {
+        const phi = 0.35 + (r / 6) * (Math.PI - 0.7);
+        const ribCurvePts = [];
+        for (let k = 0; k <= 8; k++) {
+          const theta = Math.PI * (0.14 + (k / 8) * 0.34);
+          const rad = 1.375;
+          ribCurvePts.push(new THREE.Vector3(
+            rad * Math.sin(theta) * Math.cos(phi),
+            rad * Math.cos(theta),
+            rad * Math.sin(theta) * Math.sin(phi)
+          ));
+        }
+        const rib = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribCurvePts), 12, 0.018, 6, false), chromeTrim);
+        rib.name = `UpperLid_SpineRib_${r + 1}`;
+        upperLid.add(rib);
+      }
+
+      // Dark Inner Sealing Lip + Thin Backlit Power-Up Slit Edge
+      const upperSeal = new THREE.Mesh(new THREE.TorusGeometry(1.336, 0.028, 10, 56, Math.PI), armorDark);
+      upperSeal.name = 'UpperLid_SealLip';
+      upperSeal.rotation.x = Math.PI / 2;
+      upperSeal.position.y = 0.014;
+      upperLid.add(upperSeal);
+
+      const upperSlit = new THREE.Mesh(new THREE.TorusGeometry(1.345, 0.010, 8, 56, Math.PI), lidSeamMat);
+      upperSlit.name = 'UpperLid_BacklitSlit';
+      upperSlit.rotation.x = Math.PI / 2;
+      upperSlit.position.y = 0.004;
+      upperLid.add(upperSlit);
+
+      // --- LOWER LID (R = 1.285 .. 1.318 — Slightly tighter radius, zero z-fighting) ---
+      const lowerLid = new THREE.Group();
+      lowerLid.name = 'LowerLid';
+      lowerLid.position.set(0, 0, 0);
+      rig.lowerLid = lowerLid;
+      root.add(lowerLid);
+
+      const lowerBands = [
+        { name: 'LowerLid_ArmorSeg_Front', r: 1.286, thetaStart: Math.PI * 0.50, thetaLen: Math.PI * 0.15, mat: armorSecondary },
+        { name: 'LowerLid_ArmorSeg_Mid',   r: 1.302, thetaStart: Math.PI * 0.63, thetaLen: Math.PI * 0.15, mat: armorPrimary },
+        { name: 'LowerLid_ArmorSeg_Rear',  r: 1.316, thetaStart: Math.PI * 0.76, thetaLen: Math.PI * 0.14, mat: armorDark }
+      ];
+      lowerBands.forEach(b => {
+        const segGeo = new THREE.SphereGeometry(b.r, 56, 16, 0, Math.PI, b.thetaStart, b.thetaLen);
+        const mesh = new THREE.Mesh(segGeo, b.mat);
+        mesh.name = b.name;
+        lowerLid.add(mesh);
+      });
+
+      // 5 Structural Spine Ribs on LowerLid
+      for (let r = 0; r < 5; r++) {
+        const phi = 0.45 + (r / 4) * (Math.PI - 0.9);
+        const ribCurvePts = [];
+        for (let k = 0; k <= 8; k++) {
+          const theta = Math.PI * (0.52 + (k / 8) * 0.34);
+          const rad = 1.322;
+          ribCurvePts.push(new THREE.Vector3(
+            rad * Math.sin(theta) * Math.cos(phi),
+            rad * Math.cos(theta),
+            rad * Math.sin(theta) * Math.sin(phi)
+          ));
+        }
+        const rib = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribCurvePts), 12, 0.016, 6, false), chromeTrim);
+        rib.name = `LowerLid_SpineRib_${r + 1}`;
+        lowerLid.add(rib);
+      }
+
+      const lowerSeal = new THREE.Mesh(new THREE.TorusGeometry(1.288, 0.025, 10, 56, Math.PI), armorDark);
+      lowerSeal.name = 'LowerLid_SealLip';
+      lowerSeal.rotation.x = Math.PI / 2;
+      lowerSeal.position.y = -0.014;
+      lowerLid.add(lowerSeal);
+
+      const lowerSlit = new THREE.Mesh(new THREE.TorusGeometry(1.298, 0.009, 8, 56, Math.PI), lidSeamMat);
+      lowerSlit.name = 'LowerLid_BacklitSlit';
+      lowerSlit.rotation.x = Math.PI / 2;
+      lowerSlit.position.y = -0.004;
+      lowerLid.add(lowerSlit);
+
+      // =======================================================================
+      // LAYER 4: MICRODETAILS (26 Braided Hydraulic Cables, 68 Bolts, 6 Status Pins)
+      // =======================================================================
+      const microDetails = new THREE.Group();
+      microDetails.name = 'MicroDetails';
+      rig.microDetails = microDetails;
+      root.add(microDetails);
+
+      // Helper to build a 3D braided conduit snapped smoothly above faceZ(x, y) + port collars
+      const bootGeo = new THREE.CylinderGeometry(0.08, 0.095, 0.13, 12);
+      const collarRingGeo = new THREE.TorusGeometry(0.075, 0.02, 8, 16);
+
+      function addBraidedCable(name, xyPoints, radius, zLift, mat) {
+        const pts3D = xyPoints.map(([x, y, extraZ = 0]) =>
+          new THREE.Vector3(x, y, faceZ(x, y) + zLift + extraZ)
+        );
+        const curve = new THREE.CatmullRomCurve3(pts3D);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 10, false), mat);
+        tube.name = name;
+        microDetails.add(tube);
+
+        // Add machined chrome hose clamp collar at midpoint
+        const midPt = curve.getPointAt(0.5);
+        const midTan = curve.getTangentAt(0.5);
+        const clamp = new THREE.Mesh(collarRingGeo, chromeTrim);
+        clamp.scale.setScalar(radius / 0.062);
+        clamp.position.copy(midPt);
+        clamp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), midTan);
+        clamp.name = `${name}_Clamp`;
+        microDetails.add(clamp);
+
+        // Machined socket boot at start point
+        const startPt = curve.getPointAt(0.02);
+        const startTan = curve.getTangentAt(0.02);
+        const boot = new THREE.Mesh(bootGeo, chromeTrim);
+        boot.scale.setScalar(radius / 0.062);
+        boot.position.copy(startPt);
+        boot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), startTan);
+        boot.name = `${name}_PortBoot`;
+        microDetails.add(boot);
+      }
+
+      // 26 Organic Routed Braided Hydraulic Cables & Fiber Conduits
+      const cableDefs = [
+        // Upper Brow Sweeps (4)
+        { r: 0.072, z: 0.44, pts: [[-4.8, 2.25], [-2.55, 1.82, 0.06], [0.0, 1.56, 0.08], [2.55, 1.85, 0.06], [4.9, 2.32]] },
+        { r: 0.052, z: 0.48, pts: [[-4.1, 2.65], [-1.95, 2.18, 0.05], [0.0, 2.02, 0.06], [1.95, 2.22, 0.05], [4.2, 2.70]] },
+        { r: 0.044, z: 0.40, pts: [[-2.9, 1.38], [-1.35, 1.32, 0.08], [1.35, 1.36, 0.08], [2.95, 1.44]] },
+        { r: 0.064, z: 0.34, pts: [[-5.6, 3.25], [-2.8, 2.85, 0.05], [0.0, 2.72, 0.05], [2.8, 2.88, 0.05], [5.8, 3.30]] },
+        // Lower Cheek Sweeps (4)
+        { r: 0.076, z: 0.42, pts: [[-4.9, -2.02], [-2.5, -1.62, 0.06], [0.0, -1.44, 0.08], [2.5, -1.58, 0.06], [5.1, -1.96]] },
+        { r: 0.050, z: 0.46, pts: [[-4.2, -2.45], [-1.85, -2.02, 0.05], [0.0, -1.88, 0.06], [1.85, -1.98, 0.05], [4.3, -2.38]] },
+        { r: 0.042, z: 0.38, pts: [[-2.7, -1.26], [-1.15, -1.24, 0.08], [1.22, -1.22, 0.08], [2.75, -1.25]] },
+        { r: 0.068, z: 0.32, pts: [[-5.4, -3.15], [-2.6, -2.75, 0.04], [0.0, -2.62, 0.04], [2.6, -2.70, 0.04], [5.5, -3.10]] },
+        // Medial Nasal Bridge Conduits (Left Side — 6)
+        { r: 0.082, z: 0.40, pts: [[-1.95, 1.05], [-2.65, 0.55, 0.08], [-2.85, 0.0, 0.08], [-2.65, -0.55, 0.08], [-1.95, -1.02]] },
+        { r: 0.058, z: 0.38, pts: [[-2.25, 1.48], [-3.28, 0.85, 0.06], [-3.55, 0.0, 0.06], [-3.28, -0.85, 0.06], [-2.25, -1.42]] },
+        { r: 0.046, z: 0.34, pts: [[-3.15, 2.4], [-3.95, 1.15, 0.04], [-4.2, 0.0, 0.04], [-3.95, -1.15, 0.04], [-3.15, -2.35]] },
+        { r: 0.072, z: 0.36, pts: [[-1.65, -1.55], [-2.25, -2.45, 0.06], [-2.68, -3.85]] },
+        { r: 0.056, z: 0.34, pts: [[-1.12, -1.72], [-1.58, -2.75, 0.05], [-1.92, -4.25]] },
+        { r: 0.062, z: 0.36, pts: [[-1.35, 1.72], [-1.85, 2.85, 0.05], [-2.28, 4.35]] },
+        // Lateral Temple & Actuator Conduits (Right Side — 8)
+        { r: 0.082, z: 0.38, pts: [[1.98, 1.02], [2.72, 0.52, 0.06], [2.98, 0.0, 0.06], [2.72, -0.52, 0.06], [1.98, -0.98]] },
+        { r: 0.056, z: 0.36, pts: [[2.35, 1.48], [3.45, 0.85, 0.05], [3.75, 0.0, 0.05], [3.45, -0.85, 0.05], [2.35, -1.44]] },
+        { r: 0.048, z: 0.34, pts: [[3.25, 2.35], [4.18, 1.12, 0.04], [4.48, 0.0, 0.04], [4.18, -1.12, 0.04], [3.25, -2.30]] },
+        { r: 0.072, z: 0.36, pts: [[1.68, -1.52], [2.32, -2.45, 0.06], [2.78, -3.85]] },
+        { r: 0.056, z: 0.34, pts: [[1.15, -1.70], [1.62, -2.75, 0.05], [1.98, -4.25]] },
+        { r: 0.062, z: 0.36, pts: [[1.38, 1.75], [1.92, 2.88, 0.05], [2.35, 4.35]] },
+        { r: 0.044, z: 0.38, pts: [[2.55, 0.25], [3.85, 0.42, 0.05], [5.45, 0.72]] },
+        { r: 0.044, z: 0.38, pts: [[2.55, -0.25], [3.85, -0.42, 0.05], [5.45, -0.72]] },
+        // Vertical Central Forehead & Jaw Feed Conduits (4)
+        { r: 0.054, z: 0.42, pts: [[-0.65, 1.98], [-0.78, 3.15, 0.04], [-0.95, 4.65]] },
+        { r: 0.054, z: 0.42, pts: [[0.65, 2.00], [0.78, 3.18, 0.04], [0.95, 4.65]] },
+        { r: 0.058, z: 0.38, pts: [[-0.58, -1.85], [-0.72, -3.12, 0.04], [-0.88, -4.65]] },
+        { r: 0.058, z: 0.38, pts: [[0.58, -1.82], [0.72, -3.10, 0.04], [0.88, -4.65]] }
+      ];
+
+      cableDefs.forEach((c, idx) => {
+        addBraidedCable(`HydraulicCable_${idx + 1}`, c.pts, c.r, c.z, idx % 4 === 0 ? chromeTrim : cableMat);
+      });
+
+      // 68 Recessed Machined Hex/Torx Socket Bolts placed along plate bevels & joints
+      const boltHeadGeo = new THREE.CylinderGeometry(0.056, 0.062, 0.08, 6);
+      boltHeadGeo.rotateX(Math.PI / 2);
+
+      const boltPositions = [];
+      // Orbital bezel perimeter bolts (16)
+      for (let i = 0; i < 16; i++) {
+        const t = (i / 16) * Math.PI * 2 + 0.1;
+        const p = getAlmondPoint(t, 1.84, 1.12);
+        boltPositions.push([p.x, p.y, 0.36]);
+      }
+      // Brow plate seams (18)
+      const browBolts = [
+        [-1.02, 1.18], [0, 1.18], [1.05, 1.22],
+        [-1.25, 1.85], [-0.55, 1.88], [0.55, 1.90], [1.28, 1.88],
+        [-2.35, 1.05], [-2.85, 1.65], [-1.75, 1.75],
+        [2.42, 1.08], [2.95, 1.68], [1.82, 1.78],
+        [-1.85, 3.25], [-0.75, 3.35], [0.75, 3.35], [1.85, 3.25], [0, 2.55]
+      ];
+      browBolts.forEach(([x, y]) => boltPositions.push([x, y, 0.44]));
+
+      // Cheek & Zygomatic seams (18)
+      const cheekBolts = [
+        [-1.02, -1.16], [0, -1.14], [1.05, -1.12],
+        [-1.18, -1.64], [-0.45, -1.66], [0.45, -1.65], [1.22, -1.62],
+        [-2.35, -0.95], [-2.78, -1.78], [-1.68, -2.45],
+        [2.45, -0.95], [2.88, -1.68], [1.72, -2.42],
+        [-1.55, -3.08], [-0.55, -3.12], [0.55, -3.12], [1.58, -3.05], [0, -2.48]
+      ];
+      cheekBolts.forEach(([x, y]) => boltPositions.push([x, y, 0.40]));
+
+      // Nasal bridge & Temple flank seams (16)
+      const sideBolts = [
+        [-2.25, 0.42], [-2.25, -0.42], [-3.15, 0.78], [-3.15, -0.78],
+        [-4.25, 1.35], [-4.25, -1.35], [-4.65, 0.32], [-4.65, -0.32],
+        [2.28, 0.42], [2.28, -0.42], [3.65, 0.85], [3.65, -0.85],
+        [4.35, 1.35], [4.35, -1.35], [4.85, 0.35], [4.85, -0.35]
+      ];
+      sideBolts.forEach(([x, y]) => boltPositions.push([x, y, 0.40]));
+
+      boltPositions.forEach(([x, y, zOff], idx) => {
+        const bolt = new THREE.Mesh(boltHeadGeo, chromeTrim);
+        bolt.name = `TorxBolt_${idx + 1}`;
+        bolt.position.set(x, y, faceZ(x, y) + zOff);
+        // Slightly orient bolt normal toward outward facial curve
+        const dzdx = (faceZ(x + 0.1, y) - faceZ(x - 0.1, y)) / 0.2;
+        const dzdy = (faceZ(x, y + 0.1) - faceZ(x, y - 0.1)) / 0.2;
+        bolt.lookAt(x - dzdx, y - dzdy, bolt.position.z + 1.0);
+        microDetails.add(bolt);
+      });
+
+      // 6 Refined Recessed Fiber-Optic Micro Status Indicator Pins
+      const pinGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.06, 10);
+      pinGeo.rotateX(Math.PI / 2);
+      const pinCollarGeo = new THREE.TorusGeometry(0.036, 0.012, 8, 14);
+      const pinLocations = [
+        [-2.62, 0.92], [-2.62, -0.88],
+        [2.68, 1.48],  [2.82, 1.42],
+        [2.68, -1.42], [2.82, -1.36]
+      ];
+      pinLocations.forEach(([x, y], i) => {
+        const z = faceZ(x, y) + 0.44;
+        const pin = new THREE.Mesh(pinGeo, statusPinMat);
+        pin.name = `StatusPin_LED_${i + 1}`;
+        pin.position.set(x, y, z);
+        microDetails.add(pin);
+
+        const collar = new THREE.Mesh(pinCollarGeo, chromeTrim);
+        collar.name = `StatusPin_Collar_${i + 1}`;
+        collar.position.set(x, y, z - 0.01);
+        microDetails.add(collar);
+      });
+
+      // =======================================================================
+      // LAYER 5: EYEBALL RIG (Pivoted at 0, 0, 0 for Damped Gaze Tracking)
+      // =======================================================================
+      const eyeballRig = new THREE.Group();
+      eyeballRig.name = 'Eyeball_Rig';
+      eyeballRig.position.set(0, 0, 0);
+      rig.eyeballRig = eyeballRig;
+      root.add(eyeballRig);
+
+      // 1) Dark Obsidian Veined Sclera Sphere
+      const scleraMat = new THREE.MeshStandardMaterial({
+        name: 'Sclera_ObsidianCeramic',
+        map: scleraMaps.map,
+        bumpMap: scleraMaps.bumpMap,
+        bumpScale: 0.012,
+        metalness: 0.72,
+        roughness: 0.28,
+        envMapIntensity: 1.45
+      });
+      const sclera = new THREE.Mesh(new THREE.SphereGeometry(1.18, 64, 48), scleraMat);
+      sclera.name = 'Sclera';
+      rig.sclera = sclera;
+      eyeballRig.add(sclera);
+
+      // Precision machined dark-chrome ocular lens bezel seated into the sclera
+      const ocularBezel = new THREE.Mesh(new THREE.TorusGeometry(0.645, 0.034, 16, 64), chromeTrim);
+      ocularBezel.name = 'Ocular_RetentionBezel';
+      ocularBezel.position.z = 1.02;
+      eyeballRig.add(ocularBezel);
+
+      // 2) Deep Pitch-Black Pupil Core Chamber
+      const pupilCore = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshStandardMaterial({ name: 'Pupil_OpticalVoid', color: 0x010102, metalness: 0.1, roughness: 0.05 })
+      );
+      pupilCore.rotation.x = Math.PI / 2;
+      pupilCore.position.z = 0.80;
+      pupilCore.name = 'PupilCore';
+      rig.pupilCore = pupilCore;
+      eyeballRig.add(pupilCore);
+
+      // 3) Deep Recessed Concave IrisDish (Custom GLSL Parallax Shader in Live View)
+      const irisGeo = new THREE.CircleGeometry(0.635, 72);
+      const iPos = irisGeo.attributes.position;
+      for (let i = 0; i < iPos.count; i++) {
+        const vx = iPos.getX(i);
+        const vy = iPos.getY(i);
+        const rNorm = Math.min(1, Math.hypot(vx, vy) / 0.635);
+        // True concave optical dish profile
+        iPos.setZ(i, (rNorm * rNorm) * 0.11 - 0.065);
+      }
+      irisGeo.computeVertexNormals();
+
+      const irisShaderMat = createIrisShaderMaterial(state.activeIris);
+      matLib.irisShaderMat = irisShaderMat;
+
+      const irisDish = new THREE.Mesh(irisGeo, irisShaderMat);
+      irisDish.name = 'IrisDish';
+      irisDish.position.z = 1.015;
+      rig.irisDish = irisDish;
+      eyeballRig.add(irisDish);
+
+      // 4) Two Counter-Rotating Machined Collimator Rings inside the lens cavity
+      const collimatorRings = new THREE.Group();
+      collimatorRings.name = 'CollimatorRings';
+      collimatorRings.position.z = 1.055;
+      rig.collimatorRings = collimatorRings;
+      eyeballRig.add(collimatorRings);
+
+      const ringAGroup = new THREE.Group();
+      ringAGroup.name = 'CollimatorRing_Outer';
+      const ringABody = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.014, 10, 64), chromeTrim);
+      ringAGroup.add(ringABody);
+      for (let n = 0; n < 8; n++) {
+        const a = (n / 8) * Math.PI * 2;
+        const notch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.018, 0.022), chromeTrim);
+        notch.position.set(Math.cos(a) * 0.535, Math.sin(a) * 0.535, 0);
+        notch.rotation.z = a;
+        ringAGroup.add(notch);
+      }
+      rig.collimatorRingA = ringAGroup;
+      collimatorRings.add(ringAGroup);
+
+      const ringBGroup = new THREE.Group();
+      ringBGroup.name = 'CollimatorRing_Inner';
+      ringBGroup.position.z = 0.022;
+      const glassRingMat = new THREE.MeshPhysicalMaterial({
+        name: 'Collimator_OpticalGlass',
+        color: 0xd0d8ff,
+        metalness: 0.2,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.55,
+        clearcoat: 1.0,
+        envMapIntensity: 1.8
+      });
+      const ringBBody = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.010, 10, 56), glassRingMat);
+      ringBGroup.add(ringBBody);
+      for (let n = 0; n < 6; n++) {
+        const a = (n / 6) * Math.PI * 2;
+        const tab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.012, 0.015), chromeTrim);
+        tab.position.set(Math.cos(a) * 0.465, Math.sin(a) * 0.465, 0);
+        tab.rotation.z = a;
+        ringBGroup.add(tab);
+      }
+      rig.collimatorRingB = ringBGroup;
+      collimatorRings.add(ringBGroup);
+
+      // 5) 16 Overlapping Curved Dark-Titanium Mechanical Aperture Blades
+      const apertureBlades = new THREE.Group();
+      apertureBlades.name = 'ApertureBlades';
+      apertureBlades.position.z = 1.088;
+      rig.apertureBlades = apertureBlades;
+      eyeballRig.add(apertureBlades);
+
+      const bladeShape = new THREE.Shape();
+      bladeShape.moveTo(0, 0);
+      bladeShape.quadraticCurveTo(0.10, 0.055, 0.23, 0.014);
+      bladeShape.lineTo(0.20, -0.075);
+      bladeShape.quadraticCurveTo(0.08, -0.06, 0, -0.028);
+      bladeShape.closePath();
+
+      const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+        depth: 0.009,
+        bevelEnabled: true,
+        bevelThickness: 0.0025,
+        bevelSize: 0.0025,
+        bevelSegments: 2
+      });
+      const bladeMat = new THREE.MeshStandardMaterial({
+        name: 'ApertureBlade_Titanium',
+        color: 0x222634,
+        metalness: 0.96,
+        roughness: 0.18,
+        envMapIntensity: 1.85
+      });
+
+      const bladeCount = 16;
+      const hingeR = 0.355;
+      for (let i = 0; i < bladeCount; i++) {
+        const theta = (i / bladeCount) * Math.PI * 2;
+        const pivot = new THREE.Group();
+        pivot.name = `ApertureBlade_Pivot_${i + 1}`;
+        pivot.position.set(Math.cos(theta) * hingeR, Math.sin(theta) * hingeR, i * 0.00045);
+        const baseAngle = theta + Math.PI * 0.66;
+        pivot.rotation.z = baseAngle;
+
+        const blade = new THREE.Mesh(bladeGeo, bladeMat);
+        blade.name = `ApertureBlade_${i + 1}`;
+        pivot.add(blade);
+        apertureBlades.add(pivot);
+        rig.bladePivots.push({ pivot, baseAngle });
+      }
+
+      // 6) Outer Curved Physical Glass Cornea Dome (Crisp Studio Glare + Clearcoat)
+      const corneaGeo = new THREE.SphereGeometry(1.228, 64, 36, 0, Math.PI * 2, 0, 0.56);
+      corneaGeo.rotateX(Math.PI / 2);
+      const corneaMat = new THREE.MeshPhysicalMaterial({
+        name: 'Cornea_PhysicalGlass',
+        color: 0xe8ddff,
+        transparent: true,
+        opacity: 0.18,
+        roughness: 0.03,
+        metalness: 0.04,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        ior: 1.48,
+        reflectivity: 1.0,
+        envMapIntensity: 2.35,
+        depthWrite: false
+      });
+      matLib.corneaMat = corneaMat;
+
+      const cornea = new THREE.Mesh(corneaGeo, corneaMat);
+      cornea.name = 'Cornea';
+      rig.cornea = cornea;
+      eyeballRig.add(cornea);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. SCENE, RENDERER, STUDIO HDRI & SELECTIVE UNREAL BLOOM COMPOSER
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030305);
+    scene.fog = new THREE.FogExp2(0x030305, 0.048);
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0, 4.95);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      alpha: false
+    });
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    // Apply Procedural Studio HDRI Environment
+    const studioEnvTex = createStudioEnvironment(renderer);
+    scene.environment = studioEnvTex;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.25;
+
+    // Cinematic Real Lights
+    const ambientLight = new THREE.AmbientLight(0x10121e, 0.45);
+    scene.add(ambientLight);
+
+    // Cool-white sculpted rim directional light
+    const rimDirLight = new THREE.DirectionalLight(0xdbeafe, 2.2);
+    rimDirLight.position.set(4.5, 5.2, 4.2);
+    scene.add(rimDirLight);
+
+    // Left magenta-violet architectural key directional light
+    const keyMagentaLight = new THREE.DirectionalLight(0xd926ff, 2.4);
+    keyMagentaLight.position.set(-5.5, 3.0, 5.0);
+    scene.add(keyMagentaLight);
+
+    // Subtle cyan side accent light catching right temple fins & hydraulic rods
+    const cyanSideLight = new THREE.PointLight(0x38bdf8, 12, 16, 1.5);
+    cyanSideLight.position.set(5.2, -0.8, 3.8);
+    scene.add(cyanSideLight);
+    lights.cyanAccent = cyanSideLight;
+
+    // Soft crimson under-cheek bounce light
+    const crimsonBounce = new THREE.PointLight(0xff2a54, 9, 14, 1.7);
+    crimsonBounce.position.set(-1.8, -4.4, 4.2);
+    scene.add(crimsonBounce);
+
+    // Dynamic Optical Socket Glow Point Light (dims when eyelids close, illuminates titanium bevels when open)
+    const socketGlowLight = new THREE.PointLight(state.activeIris.lightHex, 0, 5.8, 1.6);
+    socketGlowLight.position.set(0, 0, 1.75);
+    scene.add(socketGlowLight);
+    lights.socketGlow = socketGlowLight;
+
+    // Post-Processing Pipeline: RenderPass -> Selective UnrealBloomPass -> OutputPass
+    const composer = new EffectComposer(renderer);
+    composer.setPixelRatio(dpr);
+    composer.setSize(window.innerWidth, window.innerHeight);
+
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      state.bloomStrength, // strength ~0.75
+      0.55,                // radius
+      0.62                 // selective threshold
+    );
+    composer.addPass(bloomPass);
+
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
+
+    // Free Orbit Controls (Enabled when user clicks CAMERA: FREE ORBIT)
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 15.0;
+    controls.target.set(0, 0, 0.75);
+    controls.enabled = false;
+
+    // Build Complete V2 Rig
+    buildCyberneticEyeV2(scene);
+
+    // Compute and display exact part & triangle telemetry
+    function updateTelemetryCounts() {
+      let parts = 0;
+      let tris = 0;
+      rig.root.traverse(obj => {
+        if (obj.isMesh) {
+          parts++;
+          const g = obj.geometry;
+          if (g.index) tris += g.index.count / 3;
+          else if (g.attributes.position) tris += g.attributes.position.count / 3;
+        }
+      });
+      document.getElementById('partReadout').textContent = String(parts);
+      document.getElementById('triReadout').textContent = `${(tris / 1000).toFixed(1)}K`;
+    }
+    updateTelemetryCounts();
+
+    // -------------------------------------------------------------------------
+    // 8. LIVE MATERIAL & COLOR UPDATERS
+    // -------------------------------------------------------------------------
+    function applyIrisColor(palette) {
+      state.activeIris = { ...palette };
+      if (matLib.irisShaderMat) {
+        matLib.irisShaderMat.uniforms.uColorInner.value.set(palette.inner);
+        matLib.irisShaderMat.uniforms.uColorMid.value.set(palette.mid);
+        matLib.irisShaderMat.uniforms.uColorOuter.value.set(palette.outer);
+        matLib.irisShaderMat.uniforms.uColorAccent.value.set(palette.accent);
+      }
+      if (lights.socketGlow) lights.socketGlow.color.setHex(palette.lightHex);
+      rig.lidSeamMats.forEach(m => m.emissive.set(palette.mid));
+      rig.statusPinMats.forEach(m => m.emissive.set(palette.accent));
+    }
+
+    function derivePaletteFromHex(hex) {
+      const c = new THREE.Color(hex);
+      const hsl = {};
+      c.getHSL(hsl);
+      const inner = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 0.65), 0.93);
+      const outer = new THREE.Color().setHSL((hsl.h + 0.06) % 1, hsl.s, Math.max(0.24, hsl.l * 0.62));
+      const accent = new THREE.Color().setHSL((hsl.h + 0.92) % 1, 0.95, 0.56);
+      return {
+        name: 'Custom',
+        inner: `#${inner.getHexString()}`,
+        mid: `#${c.getHexString()}`,
+        outer: `#${outer.getHexString()}`,
+        accent: `#${accent.getHexString()}`,
+        lightHex: c.getHex()
+      };
+    }
+
+    function applyArmorFinish(finishKey) {
+      state.armorFinish = finishKey;
+      const maps = getArmorFinishMaps(finishKey);
+      const cfg = {
+        carbon:   { m1: 0.80, r1: 0.38, m2: 0.90, r2: 0.30, c1: 0xffffff, c2: 0xd0d6e6 },
+        titanium: { m1: 0.94, r1: 0.25, m2: 0.97, r2: 0.19, c1: 0xdbe3f5, c2: 0xeef3ff },
+        gunmetal: { m1: 0.86, r1: 0.40, m2: 0.92, r2: 0.32, c1: 0xc2c8d6, c2: 0xb0b8c9 }
+      }[finishKey];
+
+      [
+        { mat: matLib.armorPrimary,   m: cfg.m1, r: cfg.r1, c: cfg.c1 },
+        { mat: matLib.armorSecondary, m: cfg.m2, r: cfg.r2, c: cfg.c2 },
+        { mat: matLib.armorDark,      m: cfg.m1 * 0.92, r: cfg.r1 + 0.08, c: 0x767c90 }
+      ].forEach(item => {
+        item.mat.map = maps.map;
+        item.mat.bumpMap = maps.bumpMap;
+        item.mat.roughnessMap = maps.roughnessMap;
+        item.mat.metalness = item.m;
+        item.mat.roughness = item.r;
+        item.mat.color.setHex(item.c);
+        item.mat.needsUpdate = true;
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. ANIMATION CHOREOGRAPHY (WAKE-UP, BLINK, PISTONS, GAZE, EXPLODED)
+    // -------------------------------------------------------------------------
+    function easeOutExpo(t) {
+      return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+    }
+
+    function triggerWakeUp() {
+      state.wakeActive = true;
+      state.wakeElapsed = 0;
+      state.blinkPhase = 'idle';
+      state.blinkValue = 0;
+      state.currentOpenness = 0;
+      state.irisPower = 0.04;
+      state.nextBlinkIn = 5.0 + Math.random() * 3.8;
+    }
+
+    function triggerBlink(allowDouble = false) {
+      if (state.wakeActive) return;
+      state.blinkPhase = 'closing';
+      state.blinkTimer = 0;
+      state.isDoubleBlink = allowDouble && Math.random() < 0.22;
+    }
+
+    function updateBlinkState(dt) {
+      if (state.blinkPhase === 'idle') {
+        state.nextBlinkIn -= dt;
+        if (state.nextBlinkIn <= 0) {
+          triggerBlink(true);
+        }
+      } else if (state.blinkPhase === 'closing') {
+        state.blinkTimer += dt;
+        const p = Math.min(1, state.blinkTimer / 0.09);
+        state.blinkValue = p * p;
+        if (p >= 1) {
+          state.blinkPhase = 'hold';
+          state.blinkTimer = 0;
+        }
+      } else if (state.blinkPhase === 'hold') {
+        state.blinkTimer += dt;
+        state.blinkValue = 1.0;
+        if (state.blinkTimer >= 0.042) {
+          state.blinkPhase = 'opening';
+          state.blinkTimer = 0;
+        }
+      } else if (state.blinkPhase === 'opening') {
+        state.blinkTimer += dt;
+        const p = Math.min(1, state.blinkTimer / 0.175);
+        state.blinkValue = 1.0 - easeOutExpo(p);
+        if (p >= 1) {
+          state.blinkValue = 0.0;
+          state.aperturePulse = 1.0; // Post-blink optical refocus contraction
+          if (state.isDoubleBlink) {
+            state.isDoubleBlink = false;
+            state.blinkPhase = 'doubleGap';
+            state.blinkTimer = 0;
+          } else {
+            state.blinkPhase = 'idle';
+            state.nextBlinkIn = 4.5 + Math.random() * 4.5;
+          }
+        }
+      } else if (state.blinkPhase === 'doubleGap') {
+        state.blinkTimer += dt;
+        if (state.blinkTimer >= 0.125) {
+          state.blinkPhase = 'closing';
+          state.blinkTimer = 0;
+        }
+      }
+    }
+
+    /**
+     * Applies mechanical transforms across eyelids, 16 aperture blades, telescoping pistons,
+     * dynamic optical glow, and Exploded View layer separation.
+     */
+    function applyRigTransforms(openFactor, apertureVal, pistonStroke, explodedT, time) {
+      // 1. Multi-Segmented Articulated Eyelids (strictly pivoted at 0,0,0)
+      rig.upperLid.rotation.x = 0.008 - openFactor * 0.84;
+      rig.lowerLid.rotation.x = -0.008 + openFactor * 0.64;
+
+      // 2. 16 Mechanical Aperture Blades (apertureVal 0.15 = tight, 0.85 = wide)
+      const bladeSwing = (1.0 - apertureVal) * 0.56;
+      for (let i = 0; i < rig.bladePivots.length; i++) {
+        const bp = rig.bladePivots[i];
+        bp.pivot.rotation.z = bp.baseAngle - bladeSwing;
+      }
+
+      // 3. Telescoping Hydraulic Micro-Pistons compress/extend smoothly during blink/opening
+      for (let i = 0; i < rig.pistons.length; i++) {
+        rig.pistons[i].rod.position.y = rig.pistons[i].restY + pistonStroke * 0.15;
+      }
+
+      // 4. Counter-Rotating Collimator Rings
+      rig.collimatorRingA.rotation.z = time * 0.24 + state.aperturePulse * 0.35;
+      rig.collimatorRingB.rotation.z = -time * 0.36 - state.aperturePulse * 0.45;
+
+      // 5. Custom GLSL Iris Uniforms & Dynamic Socket Point Light
+      const effectiveLum = state.irisPower * (0.20 + 0.80 * openFactor);
+      if (matLib.irisShaderMat) {
+        matLib.irisShaderMat.uniforms.uTime.value = time;
+        matLib.irisShaderMat.uniforms.uPupilSize.value = 0.18 + apertureVal * 0.28;
+        matLib.irisShaderMat.uniforms.uIntensity.value = 2.05 * effectiveLum;
+      }
+
+      // Dynamic interior socket light illuminates titanium bevels when open, dims cleanly when closed
+      if (lights.socketGlow) {
+        lights.socketGlow.intensity = 14.5 * effectiveLum * Math.pow(openFactor, 1.35);
+      }
+
+      // Backlit closed eyelid slit glow (brightest during wake-up charge, soft subtle trim when open)
+      const slitEnergy = state.seamGlow * (1.0 - openFactor * 0.78) * 2.8 + 0.18 * openFactor;
+      rig.lidSeamMats.forEach(m => { m.emissiveIntensity = slitEnergy; });
+
+      // 6. Exploded View Layer Separation (0% -> 100%)
+      rig.subChassis.position.z = -1.45 * explodedT;
+      rig.browArmor.position.set(0, 0.85 * explodedT, 0.35 * explodedT);
+      rig.cheekArmor.position.set(0, -0.85 * explodedT, 0.35 * explodedT);
+      rig.nasalChassis.position.set(-0.95 * explodedT, 0, 0.30 * explodedT);
+      rig.templeAssembly.position.set(0.95 * explodedT, 0, 0.30 * explodedT);
+      rig.orbitalSocket.position.z = 0.58 * explodedT;
+      rig.microDetails.position.z = 1.15 * explodedT;
+
+      rig.upperLid.position.set(0, 0.38 * explodedT, 0.78 * explodedT);
+      rig.lowerLid.position.set(0, -0.38 * explodedT, 0.78 * explodedT);
+
+      rig.eyeballRig.position.z = 0.25 * explodedT;
+      rig.irisDish.position.z = 1.015 + 0.45 * explodedT;
+      rig.collimatorRings.position.z = 1.055 + 0.78 * explodedT;
+      rig.apertureBlades.position.z = 1.088 + 1.08 * explodedT;
+      rig.cornea.position.z = 1.48 * explodedT;
+    }
+
+    /**
+     * Responsive tight macro Hero camera distance so the cybernetic armor fills the viewport edge-to-edge.
+     */
+    function getHeroCameraZ() {
+      const aspect = window.innerWidth / window.innerHeight;
+      if (aspect < 0.75) return 7.4;   // Mobile portrait
+      if (aspect < 1.2)  return 5.8;   // Tablet / square
+      return 4.75;                     // Tight cinematic widescreen macro
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. BLENDER-COMPATIBLE .GLB EXPORTER (Swaps GLSL -> 1K PBR, Exports, Restores)
+    // -------------------------------------------------------------------------
+    const toastEl = document.getElementById('toast');
+    let toastTimeout = null;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('opacity-0', '-translate-y-2');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.add('opacity-0', '-translate-y-2');
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+      }, 3400);
+    }
+
+    function exportBlenderGLB() {
+      const btn = document.getElementById('btnExportGLB');
+      const btnText = document.getElementById('exportBtnText');
+      btn.disabled = true;
+      btnText.textContent = 'BAKING & COMPILING .GLB...';
+
+      // Snapshot live transforms & shader material
+      const snapshot = {
+        eyeballRot: rig.eyeballRig.rotation.clone(),
+        openness: state.currentOpenness,
+        exploded: state.explodedFactor,
+        aperture: state.targetAperture,
+        shaderMat: rig.irisDish.material
+      };
+
+      // Bake matching 1024x1024 Blender-compatible PBR Iris textures for active iris preset
+      const bakedIrisTex = createBakedIrisTextures(state.activeIris, 0.18 + state.targetAperture * 0.25);
+      const exportIrisMat = new THREE.MeshStandardMaterial({
+        name: 'Iris_BakedPBR_Emissive',
+        map: bakedIrisTex.map,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: bakedIrisTex.emissiveMap,
+        emissiveIntensity: 2.4,
+        bumpMap: bakedIrisTex.bumpMap,
+        bumpScale: 0.02,
+        metalness: 0.25,
+        roughness: 0.22
+      });
+
+      const restoreLiveState = () => {
+        rig.irisDish.material = snapshot.shaderMat;
+        exportIrisMat.dispose();
+        bakedIrisTex.map.dispose();
+        bakedIrisTex.emissiveMap.dispose();
+        bakedIrisTex.bumpMap.dispose();
+
+        rig.eyeballRig.rotation.copy(snapshot.eyeballRot);
+        applyRigTransforms(snapshot.openness, snapshot.aperture, 0, snapshot.exploded, clock.elapsedTime);
+        rig.root.updateMatrixWorld(true);
+
+        btn.disabled = false;
+        btnText.textContent = 'EXPORT .GLB (BLENDER)';
+      };
+
+      try {
+        // Set clean neutral open rig pose & swap to Blender-ready PBR iris material
+        rig.irisDish.material = exportIrisMat;
+        rig.eyeballRig.rotation.set(0, 0, 0);
+        applyRigTransforms(1.0, state.targetAperture, 0, 0.0, 0);
+        rig.root.updateMatrixWorld(true);
+
+        const exporter = new GLTFExporter();
+        exporter.parse(
+          rig.root,
+          (result) => {
+            restoreLiveState();
+            if (result instanceof ArrayBuffer) {
+              const blob = new Blob([result], { type: 'model/gltf-binary' });
+              const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'cybernetic-eye-v2-rig.glb';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => URL.revokeObjectURL(url), 4000);
+              showToast(`EXPORTED cybernetic-eye-v2-rig.glb (${sizeMB} MB)`);
+            } else {
+              showToast('GLB EXPORT RETURNED UNEXPECTED FORMAT');
+            }
+          },
+          (error) => {
+            console.error('GLTFExporter failed:', error);
+            restoreLiveState();
+            showToast('GLB EXPORT FAILED — SEE CONSOLE');
+          },
+          { binary: true, onlyVisible: true }
+        );
+      } catch (err) {
+        console.error('Export exception:', err);
+        restoreLiveState();
+        showToast('EXPORT ERROR — TRY AGAIN');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. UI INTERACTIONS & EVENT BINDINGS
+    // -------------------------------------------------------------------------
+    window.addEventListener('pointermove', (e) => {
+      state.pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+      state.pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !state.wakeActive) {
+        setTimeout(() => triggerBlink(false), 240);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+    });
+
+    // Inspector Drawer Toggle
+    const inspectorDrawer = document.getElementById('inspectorDrawer');
+    const btnToggleInspector = document.getElementById('btnToggleInspector');
+    btnToggleInspector.addEventListener('click', () => {
+      state.inspectorOpen = !state.inspectorOpen;
+      btnToggleInspector.setAttribute('aria-expanded', String(state.inspectorOpen));
+      inspectorDrawer.classList.toggle('translate-x-[125%]', !state.inspectorOpen);
+      inspectorDrawer.classList.toggle('opacity-0', !state.inspectorOpen);
+      inspectorDrawer.classList.toggle('pointer-events-none', !state.inspectorOpen);
+      btnToggleInspector.classList.toggle('border-[#FF2A54]/80', state.inspectorOpen);
+    });
+
+    // Clean Fullscreen View Toggle
+    const actionBar = document.getElementById('actionBar');
+    const btnToggleHUD = document.getElementById('btnToggleHUD');
+    btnToggleHUD.addEventListener('click', () => {
+      state.cleanView = !state.cleanView;
+      btnToggleHUD.textContent = state.cleanView ? 'SHOW HUD' : 'CLEAN VIEW';
+      actionBar.classList.toggle('opacity-0', state.cleanView);
+      actionBar.classList.toggle('translate-y-8', state.cleanView);
+      actionBar.classList.toggle('pointer-events-none', state.cleanView);
+      if (state.cleanView && state.inspectorOpen) {
+        btnToggleInspector.click();
+      }
+    });
+
+    // Action Bar Controls
+    document.getElementById('btnWakeUp').addEventListener('click', () => {
+      triggerWakeUp();
+      showToast('REPLAYING WAKE-UP SEQUENCE');
+    });
+
+    document.getElementById('btnBlink').addEventListener('click', () => {
+      triggerBlink(false);
+    });
+
+    const btnCameraMode = document.getElementById('btnCameraMode');
+    function setCameraMode(mode) {
+      state.cameraMode = mode;
+      if (mode === 'orbit') {
+        controls.enabled = true;
+        btnCameraMode.textContent = 'CAMERA: FREE ORBIT';
+        btnCameraMode.classList.add('is-active');
+        // Gently swing into a 3/4 inspection angle if currently dead-center
+        if (Math.abs(camera.position.x) < 0.35 && Math.abs(camera.position.y) < 0.35) {
+          camera.position.set(2.9, 1.15, 5.6);
+          controls.target.set(0, 0, 0.75);
+        }
+        showToast('FREE ORBIT · DRAG TO SPIN · SCROLL TO ZOOM');
+      } else {
+        controls.enabled = false;
+        btnCameraMode.textContent = 'CAMERA: HERO';
+        btnCameraMode.classList.remove('is-active');
+        showToast('LOCKED TO CINEMATIC HERO FRAMING');
+      }
+    }
+    btnCameraMode.addEventListener('click', () => {
+      setCameraMode(state.cameraMode === 'hero' ? 'orbit' : 'hero');
+    });
+
+    const btnGazeTrack = document.getElementById('btnGazeTrack');
+    btnGazeTrack.addEventListener('click', () => {
+      state.gazeTrack = !state.gazeTrack;
+      btnGazeTrack.classList.toggle('is-active', state.gazeTrack);
+      showToast(state.gazeTrack ? 'CURSOR GAZE TRACKING: ON' : 'CURSOR GAZE TRACKING: OFF');
+    });
+
+    const btnSiteOverlay = document.getElementById('btnSiteOverlay');
+    const siteOverlay = document.getElementById('siteOverlay');
+    btnSiteOverlay.addEventListener('click', () => {
+      state.siteOverlay = !state.siteOverlay;
+      btnSiteOverlay.classList.toggle('is-active', state.siteOverlay);
+      siteOverlay.classList.toggle('opacity-100', state.siteOverlay);
+      siteOverlay.classList.toggle('opacity-0', !state.siteOverlay);
+      if (state.siteOverlay && state.cameraMode !== 'hero') {
+        setCameraMode('hero');
+      }
+    });
+
+    document.getElementById('btnExportGLB').addEventListener('click', exportBlenderGLB);
+
+    // Inspector Sliders & Selectors
+    document.getElementById('sliderExploded').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.targetExploded = val / 100;
+      document.getElementById('valExploded').textContent = `${val}%`;
+      if (val > 12 && state.cameraMode === 'hero') {
+        setCameraMode('orbit');
+      }
+    });
+
+    document.getElementById('sliderBloom').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.bloomStrength = val;
+      bloomPass.strength = val;
+      document.getElementById('valBloom').textContent = val.toFixed(2);
+    });
+
+    document.getElementById('sliderAperture').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.targetAperture = val / 100;
+      document.getElementById('valAperture').textContent = `${val}%`;
+    });
+
+    // Iris Presets + Custom Picker
+    const irisBtns = document.querySelectorAll('.iris-preset-btn');
+    irisBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.iris;
+        irisBtns.forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        applyIrisColor(IRIS_PRESETS[key]);
+        document.getElementById('customIrisHex').value = IRIS_PRESETS[key].mid;
+      });
+    });
+
+    document.getElementById('customIrisHex').addEventListener('input', (e) => {
+      irisBtns.forEach(b => b.classList.remove('is-active'));
+      applyIrisColor(derivePaletteFromHex(e.target.value));
+    });
+
+    // Armor Finish Selector
+    const finishBtns = document.querySelectorAll('.finish-btn');
+    finishBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.finish;
+        finishBtns.forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        applyArmorFinish(key);
+        showToast(`ARMOR FINISH: ${key.toUpperCase()}`);
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 12. MAIN 60FPS ANIMATION LOOP
+    // -------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+    const fpsEl = document.getElementById('fpsReadout');
+    let fpsFrames = 0;
+    let fpsAccum = 0;
+    let totalTime = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (document.hidden) {
+        clock.getDelta();
+        return;
+      }
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      totalTime += dt;
+
+      // Live FPS Counter
+      fpsFrames++;
+      fpsAccum += dt;
+      if (fpsAccum >= 0.45) {
+        fpsEl.textContent = String(Math.round(fpsFrames / fpsAccum));
+        fpsFrames = 0;
+        fpsAccum = 0;
+      }
+
+      // 1) Wake-Up Sequence & Automated Blinking
+      let openness = 1.0;
+      let wakeCalibration = 0.0;
+      let pistonStroke = 0.0;
+
+      if (state.wakeActive) {
+        state.wakeElapsed += dt;
+        const t = state.wakeElapsed;
+        if (t < 0.25) {
+          // 0.0s - 0.25s: Closed shutter slit power-up glow
+          state.seamGlow = easeOutExpo(t / 0.25);
+          state.irisPower = 0.04 + 0.16 * (t / 0.25);
+          openness = 0.0;
+          pistonStroke = 0.65;
+        } else if (t < 1.38) {
+          // 0.25s - 1.38s: Weighted mechanical lid opening & optical calibration
+          const p = (t - 0.25) / 1.13;
+          const eased = easeOutExpo(p);
+          state.seamGlow = 1.0;
+          openness = eased;
+          state.irisPower = 0.20 + 0.80 * eased;
+          wakeCalibration = -Math.sin(p * Math.PI) * 0.24;
+          pistonStroke = (1.0 - eased) * 0.65;
+        } else {
+          state.wakeActive = false;
+          state.irisPower = 1.0;
+          state.seamGlow = 0.9;
+          openness = 1.0;
+          pistonStroke = 0.0;
+        }
+      } else {
+        updateBlinkState(dt);
+        openness = 1.0 - state.blinkValue;
+        pistonStroke = state.blinkValue;
+      }
+
+      // Decay post-blink aperture refocus pulse
+      if (state.aperturePulse > 0.001) {
+        state.aperturePulse = Math.max(0, state.aperturePulse - dt * 2.9);
+      }
+
+      const microBreath = Math.sin(totalTime * 1.85) * 0.016;
+      const refocusShift = -Math.sin(state.aperturePulse * Math.PI) * 0.15;
+      const liveAperture = THREE.MathUtils.clamp(
+        state.targetAperture + wakeCalibration + refocusShift + microBreath,
+        0.12,
+        0.92
+      );
+
+      // Smoothly lerp Exploded View slider
+      state.explodedFactor += (state.targetExploded - state.explodedFactor) * Math.min(1, dt * 6.5);
+      state.currentOpenness = openness;
+
+      applyRigTransforms(openness, liveAperture, pistonStroke, state.explodedFactor, totalTime);
+
+      // 2) Subtle Organic Micro-Saccades + Damped Cursor Gaze Tracking (±15° H, ±10° V)
+      state.nextSaccadeIn -= dt;
+      if (state.nextSaccadeIn <= 0) {
+        state.saccadeOffset.x = (Math.random() - 0.5) * 0.08;
+        state.saccadeOffset.y = (Math.random() - 0.5) * 0.06;
+        state.nextSaccadeIn = 1.6 + Math.random() * 2.8;
+      }
+
+      const maxYaw = THREE.MathUtils.degToRad(15);
+      const maxPitch = THREE.MathUtils.degToRad(10);
+
+      let targetGazeX = 0;
+      let targetGazeY = 0;
+      if (state.gazeTrack) {
+        if (state.isTouchDevice) {
+          targetGazeX = Math.sin(totalTime * 0.52) * 0.55;
+          targetGazeY = Math.cos(totalTime * 0.36) * 0.40;
+        } else {
+          targetGazeX = state.pointerNdc.x + state.saccadeOffset.x;
+          targetGazeY = state.pointerNdc.y + state.saccadeOffset.y;
+        }
+      }
+
+      const gazeLerp = Math.min(1, dt * 4.2);
+      state.smoothGaze.x += (targetGazeX - state.smoothGaze.x) * gazeLerp;
+      state.smoothGaze.y += (targetGazeY - state.smoothGaze.y) * gazeLerp;
+
+      rig.eyeballRig.rotation.y = THREE.MathUtils.clamp(state.smoothGaze.x * maxYaw, -maxYaw, maxYaw);
+      rig.eyeballRig.rotation.x = THREE.MathUtils.clamp(-state.smoothGaze.y * maxPitch, -maxPitch, maxPitch);
+
+      // 3) Camera Framing (Locked Macro Hero Parallax vs Free Orbit Inspection)
+      if (state.cameraMode === 'hero') {
+        const camZ = getHeroCameraZ();
+        const camX = state.gazeTrack ? state.smoothGaze.x * 0.22 : 0;
+        const camY = state.gazeTrack ? state.smoothGaze.y * 0.14 : 0;
+        const camLerp = Math.min(1, dt * 3.8);
+        camera.position.x += (camX - camera.position.x) * camLerp;
+        camera.position.y += (camY - camera.position.y) * camLerp;
+        camera.position.z += (camZ - camera.position.z) * camLerp;
+        camera.lookAt(0, 0, 0.72);
+      } else {
+        controls.update();
+      }
+
+      // Render through Selective UnrealBloomPass + ACESFilmic OutputPass
+      composer.render();
+    }
+
+    // Boot animation cleanly on window load
+    window.onload = () => {
+      triggerWakeUp();
+      animate();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,613 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --void: #050507;
+  --surface: #0a0a0e;
+  --hairline: rgba(255, 255, 255, 0.1);
+  --crimson: #ff2a54;
+  --violet: #e040fb;
+  --alabaster: #f4f4f6;
+  --ash: #c2c2d0;
+  --steel: #9e9eb2;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ── Apple iOS 26 Liquid Glass tokens ─────────────────────────────── */
+  --lg-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.08) 100%);
+  --lg-tint: rgba(10, 10, 18, 0.22);
+  --lg-blur: blur(20px) saturate(210%) brightness(1.12);
+  --lg-rim: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.08) 42%,
+    rgba(255, 255, 255, 0.08) 58%,
+    rgba(255, 255, 255, 0.38) 100%
+  );
+  --lg-depth:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.12),
+    inset 0 0 24px rgba(255, 255, 255, 0.04);
+  --lg-float: 0 18px 44px rgba(0, 0, 0, 0.34);
+  color-scheme: dark;
+}
+
+@layer base {
+  /* Correct root scroll container for Lenis window inertia — never a
+     100vh overflow wrapper, never native smooth-scroll or snapping. */
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: visible;
+    overflow-x: clip;
+    background: var(--void);
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+  body {
+    @apply font-sans text-ash antialiased;
+    font-size: 16px;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: rgba(224, 64, 251, 0.55);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.7);
+    outline-offset: 3px;
+  }
+  button {
+    cursor: pointer;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--void);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+}
+
+@layer components {
+  /* ── Typography (refined, never robotic) ────────────────────────── */
+  .hud {
+    @apply font-mono uppercase;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+  }
+  .hud-sm {
+    @apply font-mono uppercase;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+  }
+  .display {
+    @apply font-display font-extrabold uppercase text-alabaster;
+    letter-spacing: -0.035em;
+    line-height: 0.9;
+  }
+  /* soft lift so copy stays crisp over the glowing iris */
+  .legible {
+    text-shadow: 0 1px 18px rgba(4, 4, 8, 0.55);
+  }
+
+  /* ── Apple iOS 26 LIQUID GLASS ───────────────────────────────────────
+     Crystal-clear translucent fill + whisper tint, high-vibrancy blur,
+     bright blown-glass rim (::before gradient mask), inner optical depth.
+
+     Chrome rules (verified in-browser, keep them):
+       • blur lives on a dedicated .lg-refract layer at z-index 0 — never
+         z-index:-1 (Chrome drops it inside fixed/composited parents)
+       • no clip-path, filter, mask, opacity<1 or mix-blend-mode on a glass
+         container or its layers — each makes a backdrop root and the
+         refraction layer goes blank
+       • the SVG lens (url(#liquid-glass-refract)) only on stationary chrome
+  ───────────────────────────────────────────────────────────────────── */
+  .glass-panel {
+    position: relative;
+    isolation: isolate;
+    border-radius: 26px;
+    --mouse-x: -999px;
+    --mouse-y: -999px;
+    --glow: 0;
+    box-shadow: var(--lg-float);
+  }
+  /* blown-glass directional rim */
+  .glass-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: var(--lg-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .lg-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .glass-panel > :where(:not(.lg-layer)) {
+    position: relative;
+    z-index: 1;
+  }
+  /* scrolling cards: pure GPU blur + containment for fast-scroll fluidity */
+  .lg-refract {
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+  }
+  .glass-panel:not(.is-live) {
+    contain: layout style;
+  }
+  .lg-tint {
+    background: var(--lg-fill), var(--lg-tint);
+    box-shadow: var(--lg-depth);
+  }
+  /* reading surfaces get a slightly deeper legibility tint */
+  .glass-panel.is-dense > .lg-tint {
+    background: var(--lg-fill), rgba(10, 10, 18, 0.4);
+  }
+
+  /* damped cursor-tracking crystal sheen — soft alabaster + violet glint */
+  .glass-wash {
+    opacity: var(--glow);
+    background:
+      radial-gradient(360px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.075), transparent 62%),
+      radial-gradient(
+        220px circle at calc(var(--mouse-x) + 26px) calc(var(--mouse-y) + 18px),
+        rgba(190, 150, 255, 0.07),
+        transparent 70%
+      );
+  }
+  .glass-spot {
+    inset: 0;
+    padding: 1.5px;
+    opacity: var(--glow);
+    background:
+      radial-gradient(240px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.85), transparent 62%),
+      radial-gradient(
+        300px circle at calc(var(--mouse-x) + 14px) calc(var(--mouse-y) + 10px),
+        rgba(200, 160, 255, 0.55),
+        transparent 68%
+      );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .glass-panel:focus-visible {
+    --glow: 1;
+  }
+
+  /* single-element crystal glass (rail, toasts, small chrome) */
+  .glass {
+    background: var(--lg-fill), var(--lg-tint);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+      var(--lg-depth),
+      var(--lg-float);
+  }
+
+  /* large reading sheets (drawer, menu, bottom sheet) */
+  .liquid-sheet {
+    background: var(--lg-fill), rgba(10, 10, 18, 0.58);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+      var(--lg-depth),
+      0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .liquid-rail {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0.05)), rgba(10, 10, 18, 0.3);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+      inset -1px 0 0 rgba(255, 255, 255, 0.16),
+      inset 1px 0 1px rgba(255, 255, 255, 0.1);
+  }
+
+  /* crystal capsule (toast, small pills) */
+  .pill-glass {
+    @apply inline-flex items-center gap-2 rounded-full text-alabaster;
+    font-size: 13px;
+    background: var(--lg-fill), var(--lg-tint);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+      var(--lg-depth),
+      0 10px 28px rgba(0, 0, 0, 0.3);
+  }
+
+  /* SVG lens displacement — Chromium only (flag set on <html> at boot),
+     stationary chrome only. Bends what is BEHIND the glass, never its text. */
+  html[data-refract] .lg-refract.is-refract,
+  html[data-refract] .pill-glass.is-refract {
+    -webkit-backdrop-filter: var(--lg-blur) url(#liquid-glass-refract);
+    backdrop-filter: var(--lg-blur) url(#liquid-glass-refract);
+  }
+
+  /* ── iOS 26 Liquid Glass buttons (GlassButton) ──────────────────────
+     Crystal pill, bright specular rim, glossy fill, luminous highlight
+     sweep on hover, micro-scale, smooth arrow glide. */
+  .gbtn-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .gbtn-block {
+    display: flex;
+    width: 100%;
+  }
+  .gbtn {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: var(--alabaster);
+    background: var(--lg-fill), rgba(10, 10, 18, 0.18);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 2px rgba(255, 255, 255, 0.12),
+      0 10px 26px rgba(0, 0, 0, 0.3);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 0.45s var(--ease),
+      box-shadow 0.45s var(--ease),
+      background 0.45s var(--ease);
+  }
+  /* A button already sitting on glass (or on the rail) doesn't re-blur the
+     blurred surface beneath it: same look, one less full backdrop pass per
+     frame over the animating eye. */
+  .glass-panel .gbtn,
+  .liquid-rail .gbtn,
+  .liquid-sheet .gbtn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .gbtn:hover {
+    transform: scale(1.02);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.62),
+      inset 0 -1px 2px rgba(255, 255, 255, 0.16),
+      0 14px 32px rgba(0, 0, 0, 0.34);
+  }
+  .gbtn:active {
+    transform: scale(0.97);
+    transition-duration: 0.15s;
+  }
+  .gbtn:disabled {
+    pointer-events: none;
+    opacity: 0.35;
+  }
+  /* primary: tinted crystal — luminous violet/crimson body, never flat pink */
+  .gbtn-primary {
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.14) 100%),
+      linear-gradient(120deg, rgba(255, 42, 84, 0.3), rgba(224, 64, 251, 0.26));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.6),
+      inset 0 -1px 2px rgba(255, 255, 255, 0.16),
+      0 10px 30px rgba(224, 64, 251, 0.2);
+  }
+  .gbtn-primary:hover {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.7),
+      inset 0 -1px 2px rgba(255, 255, 255, 0.2),
+      0 14px 38px rgba(224, 64, 251, 0.32);
+  }
+  .gbtn-sm {
+    padding: 0.6rem 1rem;
+    font-size: 13px;
+  }
+  .gbtn-md {
+    padding: 0.82rem 1.3rem;
+  }
+  .gbtn-lg {
+    padding: 1rem 1.5rem;
+    font-size: 14.5px;
+  }
+  .gbtn-icon {
+    padding: 0;
+  }
+  .gbtn-icon.gbtn-sm {
+    width: 34px;
+    height: 34px;
+  }
+  .gbtn-icon.gbtn-md {
+    width: 42px;
+    height: 42px;
+  }
+  .gbtn-icon.gbtn-lg {
+    width: 50px;
+    height: 50px;
+  }
+  /* luminous highlight sweep */
+  .gbtn-sheen {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.34) 48%, rgba(255, 255, 255, 0.08) 56%, transparent 70%);
+    transform: translateX(-120%);
+  }
+  .gbtn:hover .gbtn-sheen {
+    transform: translateX(120%);
+    transition: transform 0.9s var(--ease);
+  }
+  .gbtn-label,
+  .gbtn-arrow {
+    position: relative;
+    z-index: 1;
+  }
+  .gbtn-arrow {
+    display: inline-flex;
+    transition: transform 0.45s var(--ease);
+  }
+  .gbtn:hover .gbtn-arrow[data-dir='e'] {
+    transform: translateX(3px);
+  }
+  .gbtn:hover .gbtn-arrow[data-dir='ne'] {
+    transform: translate(2px, -2px);
+  }
+  .gbtn:hover .gbtn-arrow[data-dir='n'] {
+    transform: translateY(-2px);
+  }
+  .gbtn:hover .gbtn-arrow[data-dir='s'] {
+    transform: translateY(2px);
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded-full text-ash;
+    font-size: 12.5px;
+    padding: 0.38rem 0.8rem;
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transition:
+      color 0.35s var(--ease),
+      background 0.35s var(--ease),
+      box-shadow 0.35s var(--ease);
+  }
+  .chip-live:hover {
+    color: var(--alabaster);
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 0 22px -6px rgba(200, 160, 255, 0.6);
+  }
+
+  .hairline-x {
+    height: 1px;
+    background: var(--hairline);
+  }
+
+  .section-pad {
+    @apply px-4 sm:px-8 lg:px-12 xl:px-16 3xl:px-24;
+  }
+  .container-x {
+    @apply mx-auto w-full max-w-[1440px] 3xl:max-w-[1680px];
+  }
+}
+
+/* ── Fixed film grain ─────────────────────────────────── */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.032;
+  background-size: 180px 180px;
+  /* static tile on its own compositor layer: never repainted while scrolling */
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* ── Keyframes ───────────────────────────────────────── */
+@keyframes pulse-line {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(260%);
+  }
+}
+.anim-pulse-line {
+  animation: pulse-line 2.4s var(--ease) infinite;
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq 1.4s ease-in-out infinite;
+}
+
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.anim-ping {
+  animation: ping-soft 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.svg-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 18s linear infinite;
+}
+.svg-spin-rev {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 26s linear infinite reverse;
+}
+.svg-spin-fast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 1.1s linear infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+.svg-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(3px, -5px);
+  }
+}
+.svg-drift {
+  animation: drift 5s ease-in-out infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.svg-trace {
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  animation: dash 3.2s var(--ease) infinite;
+}
+
+@keyframes scan {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(150px);
+  }
+}
+.svg-scan {
+  animation: scan 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+.svg-flow {
+  stroke-dasharray: 6 14;
+  animation: flow 1.2s linear infinite;
+}
+
+@keyframes blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.anim-blink {
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes type-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.svg-type {
+  animation: type-in 0.9s steps(22) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

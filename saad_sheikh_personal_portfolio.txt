@@ -1,0 +1,141 @@
+================================================================================
+                                  SAAD SHEIKH
+                         Major Member — 628 Studio
+                   Srinagar, Jammu & Kashmir, India
+================================================================================
+
+--------------------------------------------------------------------------------
+ABOUT ME
+--------------------------------------------------------------------------------
+Hey, I'm Saad Sheikh—a builder, designer, and hardware tinkerer based in
+Srinagar, and one of the core members of 628 Studio.
+
+At 628 Studio, we do pretty much anything and everything. That same mindset
+runs through everything I work on: if an idea sounds interesting or solves a
+real problem, I'll figure out how to build it. Whether that means writing
+Python web apps, spinning up interactive 3D models in the browser, designing
+custom sportswear mockups from scratch, or strapping high-RPM fans onto a
+laptop to push its power limits past factory specs, I like getting my hands
+dirty and making things actually work.
+
+I'm open to freelance commissions, custom builds, and collaborations across
+pretty much everything I do.
+
+--------------------------------------------------------------------------------
+WHAT I DO
+--------------------------------------------------------------------------------
+* Software & Web Development
+  Building practical web applications, local servers, interactive 3D web
+  experiences, and clean front-end projects.
+
+* AI & Cloud Prototyping
+  Integrating open-weight AI models into real web workflows, building focused
+  diagnostic and research prototypes, and working with cloud tooling.
+
+* Graphic Design & Branding
+  Hands-on visual design—promotional posters, logos, visual identities, and
+  custom sportswear/apparel mockups crafted without AI-generated shortcuts.
+
+* Hardware Management & System Tuning
+  Thermal optimization, custom forced-air cooling rigs, CPU power-limit tuning,
+  and privacy-first Linux system setups.
+
+--------------------------------------------------------------------------------
+FEATURED PROJECTS & WORK
+--------------------------------------------------------------------------------
+[ 1. 628 Studio ]
+  Role: Core Member
+  A do-anything creative and tech collective where we jump across software,
+  design, experiments, and client projects without boxing ourselves into one
+  lane.
+
+[ 2. Flare AI ]
+  Type: AI Web Application / STEM Competition Project
+  Built an AI-powered research assistant designed to help analyze and explore
+  fire behavior in microgravity environments, combining structured prompting
+  with a clean web interface.
+
+[ 3. AURA-Med ]
+  Type: Medical AI Prototype
+  Developing an AI-driven medical diagnostic and anomaly identification web
+  prototype built around open-weight models and strict data validation.
+
+[ 4. Interactive 3D Web Builds ]
+  Type: Three.js / Browser CAD & Design
+  Created browser-based 3D visualizers and parametric tools—including a 1:1
+  Bugatti Chiron CAD visualizer and a 3D-printable parametric lampshade
+  designer.
+
+[ 5. Python & Flask Web Tools ]
+  Type: Backend & Local Servers
+  Custom Python scripts, lightweight Flask servers, and utility prototypes
+  built for speed, zero-bloat performance, and practical problem-solving.
+
+[ 6. Custom Hardware & Cooling Mods ]
+  Type: Hardware Engineering & System Optimization
+  Engineered DIY forced-air laptop cooling rigs using high-RPM desktop fans
+  and dust filters, paired with Windows power-plan unlocks and ThrottleStop
+  tuning to squeeze serious performance out of entry-level hardware. Also
+  built and maintain a physically stripped-down, privacy-hardened Tails OS
+  machine.
+
+[ 7. Branding, Posters & Apparel Design ]
+  Type: Client & Independent Design Work
+  Designed promotional posters, branding assets, and custom sportswear mockups
+  for local businesses and organizations using Canva and Pomelli.
+
+--------------------------------------------------------------------------------
+SKILLS & TOOLKIT
+--------------------------------------------------------------------------------
+Code & Web:
+  Python, Flask, Three.js (3D Web), HTML, CSS, JavaScript, Git, GitHub, Netlify
+
+AI & Cloud:
+  Open-weight model integration, local AI deployment experiments, workflow and
+  prompt engineering, Google Developer Program, Google Cloud fundamentals
+
+Design (100% Hands-On):
+  Canva, Pomelli, Branding & Visual Identity, Promotional Posters,
+  Custom Sportswear & Apparel Mockups
+
+Hardware & Systems:
+  PC & Laptop Hardware Management, Thermal & Power-Limit Tuning (ThrottleStop),
+  Custom Cooling Builds, Linux & Privacy-Focused OS Setups (Tails OS)
+
+--------------------------------------------------------------------------------
+OFF THE CLOCK / THE PERSONAL SIDE
+--------------------------------------------------------------------------------
+* Builder's Mindset: I prefer squeezing maximum performance out of what's on
+  the desk over throwing money at a problem. If there's a bottleneck, I'll
+  open it up, test it, and tune it.
+* PC Gaming & Gear: Big on wired-over-wireless setups (Logitech G502 HERO,
+  mechanical red linear switches, zero latency excuses). Usually running an
+  HP Omen 15 rig and jumping between Minecraft Java (Sodium-tuned),
+  Cyberpunk 2077, CS2, Valorant, and Call of Duty.
+* Privacy & Systems Nerd: Enjoys tinkering with hardened Linux setups, local
+  compute experiments, and understanding how networks and hardware behave
+  under the hood.
+* Always Exploring: Drawn to weird, ambitious intersections—like mixing
+  science and biology with AI/ML—and always down to learn a new stack if a
+  project calls for it.
+
+--------------------------------------------------------------------------------
+WORK WITH ME
+--------------------------------------------------------------------------------
+Got an idea, need custom design work, want a web app or prototype built, or
+just want to team up on something cool through 628 Studio? Reach out—I'm open
+to commissions and collaborations across everything listed above.
+
+--------------------------------------------------------------------------------
+LINKS & CONTACT
+--------------------------------------------------------------------------------
+* Email (Best way to reach me): sheikhsaad56025@gmail.com
+* GitHub:    https://github.com/saadiboi-extreme-7890
+* Instagram: https://instagram.com/saadiboi.extreme_7890
+* Threads:   https://threads.net/@saadiboi.extreme_7890
+* X:         https://x.com/RS_CHRONO
+* Discord:   @saadiboi.extreme
+
+================================================================================
+                                  END OF FILE
+================================================================================
