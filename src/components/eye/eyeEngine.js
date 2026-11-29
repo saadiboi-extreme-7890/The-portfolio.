@@ -40,7 +40,6 @@ function probeGpuName() {
 }
 const WARMUP_MS = 1500; // ignore shader warm-up / texture upload stalls (time-based: a
 // frame-count warm-up would take ~9 s on exactly the slow GPUs it should catch)
-const SCROLL_FREEZE_VELOCITY = 0.15; // |Lenis velocity| above this = scrolling
 const HALO_OPACITY = 0.32; // optical halo over the iris (replaces bloom)
 
 // Wake-up timeline (seconds)
@@ -51,7 +50,7 @@ const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
 export function createEyeEngine(
   container,
-  { reducedMotion = false, isTouch = false, onWake, getScrollVelocity = () => 0 } = {}
+  { reducedMotion = false, isTouch = false, onWake } = {}
 ) {
   /* ── Renderer ──────────────────────────────────────────────────────── */
   const gpuName = probeGpuName();
@@ -406,25 +405,23 @@ export function createEyeEngine(
     rig.eyeballRig.rotation.y = THREE.MathUtils.clamp(s.gaze.x * maxYaw, -maxYaw, maxYaw);
     rig.eyeballRig.rotation.x = THREE.MathUtils.clamp(-s.gaze.y * maxPitch, -maxPitch, maxPitch);
 
-    // Camera: hero macro framing + scroll-linked dolly / angle drift
-    s.scrollSmooth += (s.scroll - s.scrollSmooth) * Math.min(1, dt * 3.2);
+    // Camera: hero macro framing + scroll-linked dolly / angle drift.
+    // Frame-rate-independent exponential damping (dt already clamped ≤ 0.05).
+    const { damp } = THREE.MathUtils;
+    s.scrollSmooth = damp(s.scrollSmooth, s.scroll, 6.5, dt);
     const sp = reducedMotion ? 0 : s.scrollSmooth;
     const camZ = heroCameraZ() + sp * 1.15;
     const camX = s.gaze.x * 0.22 + Math.sin(sp * Math.PI) * 0.55;
     const camY = s.gaze.y * 0.14 - sp * 0.55;
-    const cl = Math.min(1, dt * 3.8);
-    camera.position.x += (camX - camera.position.x) * cl;
-    camera.position.y += (camY - camera.position.y) * cl;
-    camera.position.z += (camZ - camera.position.z) * cl;
+    camera.position.x = damp(camera.position.x, camX, 3.8, dt);
+    camera.position.y = damp(camera.position.y, camY, 3.8, dt);
+    camera.position.z = damp(camera.position.z, camZ, 3.8, dt);
     camera.lookAt(0, -sp * 0.18, 0.72);
 
-    // Freeze redraws strictly during active scroll: the last eye frame stays
-    // on the fixed canvas and the GPU's fill-rate goes to compositing the
-    // glass UI. Choreography keeps advancing above (dt clamped ≤ 0.05), so
-    // blinks, pistons and gaze resume smoothly the instant scrolling settles.
-    const scrolling = Math.abs(getScrollVelocity()) > SCROLL_FREEZE_VELOCITY;
+    // Render every frame (scroll zoom stays visible live — no freeze-then-snap);
+    // only the low tier caps the eye's cadence (~30 fps).
     const capped = lowTier && nowMs - lastRenderMs < LOW_TIER_FRAME_INTERVAL_MS;
-    const render = (!scrolling && !capped) || forceRender;
+    const render = !capped || forceRender;
     if (render) {
       renderer.render(scene, camera);
       forceRender = false;

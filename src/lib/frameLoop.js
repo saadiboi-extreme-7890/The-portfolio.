@@ -11,11 +11,6 @@ import { cancelFrame, frame } from 'framer-motion';
 const subscribers = [];
 let running = false;
 
-/** Per-frame shared state written early in the frame (Lenis runs first). */
-export const frameState = {
-  scrollVelocity: 0, // Lenis velocity (px / frame); the eye freezes redraws while |v| > 0.15
-};
-
 function run({ timestamp }) {
   for (let i = 0; i < subscribers.length; i++) subscribers[i].fn(timestamp);
 }

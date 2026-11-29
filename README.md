@@ -36,7 +36,7 @@ Performance and mood tuning:
 - No bloom post-processing. The scene renders directly, and one additive halo sprite over the iris replaces the glow.
 - Tone-mapping exposure is 0.72, the studio softboxes are dialled down 35% and the iris peak emission is down 42%.
 - Static housing is merged into one mesh per material across all groups. The 16 aperture blades are one `InstancedMesh`, and the ring hardware is baked into each ring. That takes the scene from 65 to 31 draw calls per frame, and static matrices are frozen (`matrixAutoUpdate = false`).
-- **Scroll freeze:** while `|Lenis velocity| > 0.15`, the eye skips `renderer.render`. The last frame stays on the canvas, the choreography keeps ticking, and rendering resumes the moment scrolling settles.
+- The eye renders every frame while scrolling, so the scroll-linked zoom is visible live. The camera eases with frame-rate-independent damping (`THREE.MathUtils.damp`, λ 6.5 for the scroll zoom).
 - **Adaptive GPU tier:** the pixel ratio starts at 1.25×. If the rolling 20-rendered-frame average exceeds 22 ms it steps to 1.0×. Above 30 ms it switches to low-power mode: `<html data-gpu-tier="low">`, pixel ratio 0.65×, and glass blur 12px→7px. The first 1.5 s of rendering is ignored. Strong GPUs stay at full quality.
 - Debug: add `?eyestats` to the URL to expose `window.__eye` (`gpuTier`, `pixelRatio`).
 
