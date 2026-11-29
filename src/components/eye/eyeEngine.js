@@ -15,10 +15,29 @@ import { IRIS_VIOLET } from './irisShader';
 
 const MAX_DPR = 1.25;
 const STEP_DPR = 1.0; // mid-range GPUs: average frame > 22 ms
-const LOW_TIER_DPR = 0.65; // weak integrated GPUs: average frame > 30 ms
+const LOW_TIER_DPR = 0.85; // weak integrated GPUs (stays crisp behind the veil)
 const SLOW_FRAME_MS = 22;
-const LOW_TIER_FRAME_MS = 30;
-const ROLLING_FRAMES = 20; // rolling window of ACTIVE (rendered) frames
+const LOW_TIER_FRAME_MS = 28;
+const ROLLING_FRAMES = 15; // rolling window of ACTIVE (rendered) frames
+// shortcut: ~25 ms instead of 33.3 so a 60 Hz display lands on every 2nd frame
+// (30 fps) rather than aliasing to every 3rd (20 fps); revisit for 120 Hz panels.
+const LOW_TIER_FRAME_INTERVAL_MS = 25;
+// GPUs that start in the low tier without waiting for slow frames.
+const WEAK_GPU = /Intel.*\b(UHD|HD) Graphics|Celeron|SwiftShader|llvmpipe/i;
+
+/** GPU name via WEBGL_debug_renderer_info on a throwaway context ('' if hidden). */
+function probeGpuName() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return '';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return name;
+  } catch {
+    return '';
+  }
+}
 const WARMUP_MS = 1500; // ignore shader warm-up / texture upload stalls (time-based: a
 // frame-count warm-up would take ~9 s on exactly the slow GPUs it should catch)
 const SCROLL_FREEZE_VELOCITY = 0.15; // |Lenis velocity| above this = scrolling
@@ -35,8 +54,16 @@ export function createEyeEngine(
   { reducedMotion = false, isTouch = false, onWake, getScrollVelocity = () => 0 } = {}
 ) {
   /* ── Renderer ──────────────────────────────────────────────────────── */
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
-  let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  const gpuName = probeGpuName();
+  let lowTier = WEAK_GPU.test(gpuName);
+  const renderer = new THREE.WebGLRenderer({
+    antialias: !lowTier, // MSAA is a big share of frame cost on Intel UHD; strong GPUs keep it
+    stencil: false,
+    powerPreference: 'high-performance',
+    alpha: false,
+  });
+  let dpr = lowTier ? LOW_TIER_DPR : Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  if (lowTier) document.documentElement.dataset.gpuTier = 'low';
   renderer.setPixelRatio(dpr);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -99,7 +126,7 @@ export function createEyeEngine(
       blending: THREE.AdditiveBlending,
       transparent: true,
       depthWrite: false,
-      depthTest: false,
+      depthTest: true,
       toneMapped: false,
       opacity: 0,
       fog: false,
@@ -255,7 +282,6 @@ export function createEyeEngine(
   let ftCount = 0;
   let firstRenderMs = 0;
   let lastRenderMs = 0;
-  let lowTier = false;
   function governDpr(nowMs, renderedThisFrame, renderedLastFrame) {
     if (!renderedThisFrame) return;
     if (!firstRenderMs) firstRenderMs = nowMs;
@@ -397,7 +423,8 @@ export function createEyeEngine(
     // glass UI. Choreography keeps advancing above (dt clamped ≤ 0.05), so
     // blinks, pistons and gaze resume smoothly the instant scrolling settles.
     const scrolling = Math.abs(getScrollVelocity()) > SCROLL_FREEZE_VELOCITY;
-    const render = !scrolling || forceRender;
+    const capped = lowTier && nowMs - lastRenderMs < LOW_TIER_FRAME_INTERVAL_MS;
+    const render = (!scrolling && !capped) || forceRender;
     if (render) {
       renderer.render(scene, camera);
       forceRender = false;
@@ -430,6 +457,9 @@ export function createEyeEngine(
   return {
     tick,
     dispose,
+    get gpuName() {
+      return gpuName;
+    },
     get gpuTier() {
       return lowTier ? 'low' : 'full';
     },

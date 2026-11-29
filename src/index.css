@@ -16,8 +16,8 @@
   /* ── Apple iOS 26 Liquid Glass tokens ─────────────────────────────── */
   --lg-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.08) 100%);
   --lg-tint: rgba(10, 10, 18, 0.22);
-  /* fast, GPU-friendly blur — tuned for 60fps scrolling on integrated GPUs */
-  --lg-blur: blur(12px) saturate(165%) brightness(1.06);
+  /* fast, GPU-friendly blur — top-level floating glass only (see nesting rule) */
+  --lg-blur: blur(10px) saturate(160%) brightness(1.06);
   --lg-rim: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.58) 0%,
@@ -33,10 +33,10 @@
   color-scheme: dark;
 }
 
-/* Low-power GPU tier (set by the eye engine when frames average > 30 ms):
+/* Low-power GPU tier (set by the eye engine for weak GPUs or frames > 28 ms):
    lighter blur, identical crystal fill, specular rim and transparency. */
 :root[data-gpu-tier='low'] {
-  --lg-blur: blur(7px) saturate(165%) brightness(1.06);
+  --lg-blur: blur(6px) saturate(150%) brightness(1.06);
 }
 
 @layer base {
@@ -171,6 +171,14 @@
   }
   .glass-panel:not(.is-live) {
     contain: layout style;
+  }
+  /* No nested blur passes: glass inside glass (contact tiles, drawer role card)
+     sits on pixels that are already blurred, so it keeps its fill, rim and
+     highlights and skips its own backdrop-filter. Same look, one fewer pass. */
+  .glass-panel .glass-panel > .lg-refract,
+  .liquid-sheet .glass-panel > .lg-refract {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .lg-tint {
     background: var(--lg-fill), var(--lg-tint);

@@ -47,10 +47,10 @@ export default function ProjectDrawer({ project, onClose }) {
             data-lenis-prevent
             variants={{ hidden: { x: '100%' }, show: { x: '0%' } }}
             transition={{ duration: 0.75, ease: EASE }}
-            className="absolute inset-2 flex flex-col overflow-y-auto overscroll-contain rounded-[28px] liquid-sheet sm:inset-y-3 sm:left-auto sm:right-3 sm:w-[min(640px,92vw)]"
+            className="absolute inset-2 flex flex-col overflow-y-auto overscroll-contain rounded-[28px] liquid-sheet ![-webkit-backdrop-filter:none] ![backdrop-filter:none] sm:inset-y-3 sm:left-auto sm:right-3 sm:w-[min(640px,92vw)]"
           >
             {/* Header */}
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 bg-[rgba(12,12,20,0.6)] px-5 py-4 backdrop-blur-xl sm:px-8">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 bg-[rgba(14,14,22,0.9)] px-5 py-4 sm:px-8">
               <div className="hud flex flex-wrap items-center gap-x-3 gap-y-1 text-steel">
                 <span className="text-iris">Build {project.index}</span>
                 <span className="hidden sm:inline">{project.category}</span>

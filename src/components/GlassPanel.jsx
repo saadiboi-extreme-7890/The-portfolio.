@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useRef } from 'react';
+import { cancelFrame, frame } from 'framer-motion';
 import { cn } from '../lib/utils';
 import { lenisRef } from '../lib/scroll';
 
@@ -20,7 +21,7 @@ const GlassPanel = forwardRef(function GlassPanel(
   forwardedRef
 ) {
   const localRef = useRef(null);
-  const state = useRef({ tx: 0, ty: 0, x: 0, y: 0, tg: 0, g: 0, raf: 0, primed: false });
+  const state = useRef({ tx: 0, ty: 0, x: 0, y: 0, tg: 0, g: 0, active: false, primed: false });
 
   const setRefs = useCallback(
     (node) => {
@@ -35,7 +36,7 @@ const GlassPanel = forwardRef(function GlassPanel(
     const s = state.current;
     const el = localRef.current;
     if (!el) {
-      s.raf = 0;
+      s.active = false;
       return;
     }
     s.x += (s.tx - s.x) * LERP;
@@ -45,14 +46,19 @@ const GlassPanel = forwardRef(function GlassPanel(
     el.style.setProperty('--mouse-y', `${s.y.toFixed(1)}px`);
     el.style.setProperty('--glow', s.g.toFixed(3));
     const settled = Math.abs(s.tx - s.x) < 0.3 && Math.abs(s.ty - s.y) < 0.3 && Math.abs(s.tg - s.g) < 0.004;
-    s.raf = settled ? 0 : requestAnimationFrame(step);
+    // same shared frame as Lenis + the eye (no private requestAnimationFrame)
+    if (settled) s.active = false;
+    else frame.update(step);
   }, []);
 
   const kick = useCallback(() => {
-    if (!state.current.raf) state.current.raf = requestAnimationFrame(step);
+    if (!state.current.active) {
+      state.current.active = true;
+      frame.update(step);
+    }
   }, [step]);
 
-  useEffect(() => () => cancelAnimationFrame(state.current.raf), []);
+  useEffect(() => () => cancelFrame(step), [step]);
 
   // Cards gliding under a resting cursor fire pointer events mid-scroll;
   // the sheen only wakes for real pointer movement.
