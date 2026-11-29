@@ -18,11 +18,19 @@ export default function TopNav({ active }) {
   const [scrolled, setScrolled] = useState(false);
   const awake = useEyeAwake();
 
+  // Zero work per scroll frame: an IntersectionObserver on a 1px sentinel 40px
+  // down the page flips state only when that threshold is actually crossed.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const sentinel = document.createElement('div');
+    sentinel.setAttribute('aria-hidden', 'true');
+    sentinel.style.cssText = 'position:absolute;top:40px;left:0;width:1px;height:1px;pointer-events:none;';
+    document.body.prepend(sentinel);
+    const io = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
+    io.observe(sentinel);
+    return () => {
+      io.disconnect();
+      sentinel.remove();
+    };
   }, []);
 
   return (

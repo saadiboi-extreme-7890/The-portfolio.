@@ -76,11 +76,11 @@ export default function Contact() {
           viewport={{ once: true, amount: 0.15 }}
         >
           {contact.title.map((line, i) => (
-            <span key={line} className="block overflow-hidden pb-[0.05em]">
+            <span key={line} className="block pb-[0.05em]">
               <motion.span
                 className={i === 1 ? 'block text-iris' : 'block'}
-                variants={{ hidden: { y: '105%' }, show: { y: '0%' } }}
-                transition={{ duration: 1.05, ease: EASE, delay: i * 0.08 }}
+                variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}
+                transition={{ duration: 0.7, ease: EASE, delay: i * 0.06 }}
               >
                 {line}
               </motion.span>

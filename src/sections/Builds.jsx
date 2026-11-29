@@ -19,10 +19,10 @@ function BuildCard({ project, onOpen, index }) {
   const big = project.id === 'flare';
   return (
     <motion.div
-      initial={{ opacity: 0, y: 28 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 1.1, ease: EASE, delay: (index % 3) * 0.08 }}
+      transition={{ duration: 0.7, ease: EASE, delay: (index % 3) * 0.06 }}
       className={SPANS[project.id]}
     >
       <GlassPanel

@@ -49,15 +49,6 @@ export default function App() {
           <CyberneticEyeBackground />
           <Grain />
 
-          {/* Liquid-glass lens: referenced by stationary .is-refract glass layers only */}
-          <svg width="0" height="0" aria-hidden="true" focusable="false" className="pointer-events-none absolute">
-            <filter id="liquid-glass-refract" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-              <feTurbulence type="fractalNoise" baseFrequency="0.009 0.015" numOctaves="2" seed="7" result="noise" />
-              <feGaussianBlur in="noise" stdDeviation="2.2" result="soft" />
-              <feDisplacementMap in="SourceGraphic" in2="soft" scale="14" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </svg>
-
           <Cursor />
           <LeftRail active={active} onMenu={openMenu} />
           <TopNav active={active} />

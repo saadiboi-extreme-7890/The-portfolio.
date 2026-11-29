@@ -6,12 +6,12 @@ const LERP = 0.16; // sheen follow weight — lower = silkier / heavier
 
 /**
  * Apple iOS 26 Liquid Glass surface.
- * Layers behind the content: optical blur (.lg-refract, + SVG lens when
- * `refract`) → crystal fill & inner depth (.lg-tint) → blown-glass rim
+ * Layers behind the content: optical blur (.lg-refract) → crystal fill & inner depth (.lg-tint) → blown-glass rim
  * (::before) → damped cursor-tracking crystal sheen (.glass-wash / .glass-spot).
  *
  * Props
- *   refract   SVG lens distortion — stationary chrome only (guider, hero glass)
+ *   refract   marks stationary chrome (guider, hero glass): skips the
+ *             layout/style containment used on scrolling cards
  *   dense     slightly deeper legibility tint for text-heavy surfaces
  *   spotlight cursor-reactive sheen (default true)
  */
@@ -106,7 +106,7 @@ const GlassPanel = forwardRef(function GlassPanel(
       className={cn('glass-panel', refract && 'is-live', dense && 'is-dense', className)}
       {...rest}
     >
-      <span aria-hidden="true" className={cn('lg-layer lg-refract', refract && 'is-refract')} />
+      <span aria-hidden="true" className="lg-layer lg-refract" />
       <span aria-hidden="true" className="lg-layer lg-tint" />
       {spotlight && <span aria-hidden="true" className="lg-layer glass-wash" />}
       {spotlight && <span aria-hidden="true" className="lg-layer glass-spot" />}

@@ -53,6 +53,10 @@ export function createIrisShaderMaterial(palette = IRIS_VIOLET) {
       uniform vec3 uColorOuter;
       uniform vec3 uColorAccent;
 
+      // Moody tuning: ~42% lower peak emission so fibers glow deep and rich
+      // instead of clipping to white (no bloom pass to tame them anymore).
+      const float PEAK = 0.58;
+
       varying vec2 vUv;
       varying vec3 vWorldPos;
       varying vec3 vRight;
@@ -122,14 +126,14 @@ export function createIrisShaderMaterial(palette = IRIS_VIOLET) {
         float midFibers = radialFibers(pMid, -2.4, 20.0, -uTime * 0.25);
         float hotFilaments = pow(radialFibers(pMid, 3.1, 34.0, uTime * 0.35), 2.1);
         vec3 colMid = mix(uColorOuter, uColorMid, midFibers) * (0.65 + 1.1 * midFibers);
-        colMid += uColorInner * hotFilaments * 1.65;
+        colMid += uColorInner * hotFilaments * 1.15;
 
         vec3 color = mix(colDeep, colMid, 0.72) * pulseWave;
 
         float collaretteDist = abs(rMid - (uPupilSize + 0.065));
         float collaretteCore = exp(-collaretteDist * 38.0);
         float collaretteHalo = exp(-collaretteDist * 11.0);
-        color += uColorInner * collaretteCore * 2.4 + uColorMid * collaretteHalo * 0.95;
+        color += uColorInner * collaretteCore * 1.6 + uColorMid * collaretteHalo * 0.8;
 
         float midRingDist = abs(rMid - (uPupilSize + 0.17));
         color += uColorInner * exp(-midRingDist * 55.0) * 0.8;
@@ -157,7 +161,7 @@ export function createIrisShaderMaterial(palette = IRIS_VIOLET) {
         color *= pupilMask;
 
         float ao = 0.72 + 0.28 * smoothstep(0.15, 0.55, rMid);
-        color *= ao * uIntensity;
+        color *= ao * uIntensity * PEAK;
 
         gl_FragColor = vec4(color, 1.0);
       }

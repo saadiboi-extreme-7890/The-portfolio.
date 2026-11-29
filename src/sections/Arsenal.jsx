@@ -19,10 +19,10 @@ export default function Arsenal() {
           {arsenal.pillars.map((p, i) => (
             <motion.div
               key={p.index}
-              initial={{ opacity: 0, y: 28 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 1.1, ease: EASE, delay: (i % 2) * 0.08 }}
+              transition={{ duration: 0.7, ease: EASE, delay: (i % 2) * 0.06 }}
             >
               <GlassPanel className="group flex h-full flex-col p-6 sm:p-8">
                 <div className="flex items-start justify-between gap-6">

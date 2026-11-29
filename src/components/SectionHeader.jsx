@@ -33,11 +33,11 @@ export default function SectionHeader({ index, kicker, title, intro, aside }) {
           viewport={{ once: true, amount: 0.15 }}
         >
           {lines.map((line, i) => (
-            <span key={line} className="block overflow-hidden pb-[0.06em]">
+            <span key={line} className="block pb-[0.06em]">
               <motion.span
                 className="block"
-                variants={{ hidden: { y: '105%' }, show: { y: '0%' } }}
-                transition={{ duration: 1, ease: EASE, delay: 0.08 * i }}
+                variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}
+                transition={{ duration: 0.7, ease: EASE, delay: 0.06 * i }}
               >
                 {line}
               </motion.span>

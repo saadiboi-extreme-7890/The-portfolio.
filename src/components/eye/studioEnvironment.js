@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 
+// Moody tuning: softboxes dialled back ~35% so armor stays sleek obsidian
+// with controlled metallic highlights.
+const SOFTBOX_GAIN = 0.65;
+
 /* Ported verbatim from cybernetic_eye_v2_studio_glb_exporter.html — §5
    Procedural studio softbox HDRI via PMREMGenerator. Returns the env texture
    (caller disposes it). */
@@ -8,7 +12,7 @@ export function createStudioEnvironment(renderer) {
   envScene.background = new THREE.Color(0x030306);
 
   function addLightPanel(w, h, colorHex, intensity, pos, lookTarget) {
-    const col = new THREE.Color(colorHex).multiplyScalar(intensity);
+    const col = new THREE.Color(colorHex).multiplyScalar(intensity * SOFTBOX_GAIN);
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })

@@ -35,11 +35,11 @@ export async function copyText(text) {
   }
 }
 
-// Shared entrance: soft 28px glide-in, fires once 15% of the element is in view
+// Shared entrance: lightweight opacity + 16px glide, fires once (15% in view)
 export const VIEWPORT = { once: true, amount: 0.15 };
-export const reveal = (delay = 0, y = 28) => ({
+export const reveal = (delay = 0, y = 16) => ({
   initial: { opacity: 0, y },
   whileInView: { opacity: 1, y: 0 },
   viewport: VIEWPORT,
-  transition: { duration: 1.1, ease: EASE, delay },
+  transition: { duration: 0.7, ease: EASE, delay },
 });

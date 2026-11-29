@@ -39,7 +39,8 @@ export default function CyberneticEyeBackground() {
         removeFrame = addFrame((time) => {
           const lenis = lenisRef.current;
           const y = lenis ? lenis.scroll : window.scrollY;
-          depth.set(Math.min(1, Math.max(0, y / window.innerHeight)));
+          const d = Math.min(1, Math.max(0, y / window.innerHeight));
+          if (d !== depth.get()) depth.set(d); // no work when nothing changed
           engine.setScroll(progress ? progress.get() : 0);
           engine.tick(time);
         }, 10);
@@ -71,12 +72,13 @@ export default function CyberneticEyeBackground() {
       {failed && (
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(224,64,251,0.28),rgba(138,63,252,0.12)_30%,transparent_60%)]" />
       )}
-      {/* Legibility veil — whisper-light at the hero… */}
-      <div className="absolute inset-0 bg-[rgba(4,4,8,0.10)]" />
-      {/* …deepening around the edges on lower sections, clearer in the centre */}
+      {/* Ambient readability veil — rgba(4,4,9,0.34) at the hero… */}
+      <div className="absolute inset-0 bg-[rgba(4,4,9,0.34)]" />
+      {/* …easing to ~0.58 at the edges across About → Contact (clearer centre).
+          0.34 + 0.36 × (1 − 0.34) ≈ 0.58. Opacity-only = compositor-cheap. */}
       <motion.div
         style={{ opacity: depth }}
-        className="absolute inset-0 bg-[radial-gradient(ellipse_75%_70%_at_50%_50%,rgba(4,4,8,0.06)_0%,rgba(4,4,8,0.22)_55%,rgba(4,4,8,0.36)_100%)]"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_75%_70%_at_50%_50%,rgba(4,4,9,0.14)_0%,rgba(4,4,9,0.26)_55%,rgba(4,4,9,0.36)_100%)]"
       />
     </div>
   );

@@ -564,7 +564,35 @@ export function buildCyberneticEyeV2({ anisotropy = 8, palette = IRIS_VIOLET } =
   mergeStaticParts(upperLid, upperLid);
   mergeStaticParts(lowerLid, lowerLid);
 
+  freezeStaticMatrices(rig);
+
   return { rig, textures };
+}
+
+/**
+ * Every node whose OWN local transform never changes (housing plates, bolts,
+ * cables, chassis, bezels, iris dish, cornea…) gets matrixAutoUpdate = false
+ * and a single updateMatrix(), so Three.js stops recomposing those local
+ * matrices every frame. Only the parts the choreography actually moves keep
+ * auto-updating: lids, eyeball (gaze), collimator rings, aperture blade
+ * pivots and the two piston rods. (World matrices still propagate from moving
+ * parents, so children of the lids / eyeball follow correctly.)
+ */
+function freezeStaticMatrices(rig) {
+  const dynamic = new Set([
+    rig.upperLid,
+    rig.lowerLid,
+    rig.eyeballRig,
+    rig.collimatorRingA,
+    rig.collimatorRingB,
+    ...rig.bladePivots.map((b) => b.pivot),
+    ...rig.pistons.map((p) => p.rod),
+  ]);
+  rig.root.traverse((obj) => {
+    if (dynamic.has(obj)) return;
+    obj.updateMatrix();
+    obj.matrixAutoUpdate = false;
+  });
 }
 
 /**

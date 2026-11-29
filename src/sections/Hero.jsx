@@ -1,5 +1,4 @@
-import { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { hero, profile } from '../data/portfolioData';
 import { scrollToSection } from '../lib/scroll';
@@ -8,9 +7,6 @@ import useEyeAwake, { UI_STAGGER } from '../hooks/useEyeAwake';
 import GlassPanel from '../components/GlassPanel';
 import GlassButton from '../components/GlassButton';
 import Magnetic from '../components/Magnetic';
-
-/* Scroll-linked depth spring for the hero lettering */
-const PARALLAX_SPRING = { stiffness: 90, damping: 24, mass: 0.6 };
 
 /* Entrance — every delay is measured from the moment the eye starts waking */
 const T = { type: UI_STAGGER, labels: UI_STAGGER + 0.2, columns: UI_STAGGER + 0.35, dock: UI_STAGGER + 0.5 };
@@ -119,27 +115,18 @@ function Column({ side, data, delay, awake, children }) {
 }
 
 export default function Hero() {
-  const ref = useRef(null);
+  // No scroll-linked transforms on hero layers: scrolling stays compositor-only.
+  // (The eye's camera drift lives inside WebGL, driven by the master loop.)
   const awake = useEyeAwake();
-  const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const progress = useSpring(scrollYProgress, PARALLAX_SPRING);
-  // As Section 01 leaves, the lettering glides up faster and softens; the
-  // eye behind it drifts with heavier inertia via its scroll-linked camera.
-  const nameY = useTransform(progress, [0, 1], [0, reduced ? 0 : -90]);
-  const nameOpacity = useTransform(progress, [0, 0.7], [1, reduced ? 1 : 0.35]);
 
   return (
-    <section ref={ref} id="home" aria-label="Intro" className="relative z-[1] bg-transparent lg:h-[100svh] lg:min-h-[760px]">
+    <section id="home" aria-label="Intro" className="relative z-[1] bg-transparent lg:h-[100svh] lg:min-h-[760px]">
       <h1 className="sr-only">
         {profile.name} — {profile.role}, {profile.studio}. {profile.location}.
       </h1>
 
       {/* Monumental lettering, framing the iris from above */}
-      <motion.div
-        style={{ y: nameY, opacity: nameOpacity }}
-        className="pointer-events-none absolute inset-x-0 top-[12svh] z-0 px-3 will-change-transform sm:px-6 lg:top-[11%] lg:px-8 xl:px-10"
-      >
+      <div className="pointer-events-none absolute inset-x-0 top-[12svh] z-0 px-3 sm:px-6 lg:top-[11%] lg:px-8 xl:px-10">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: awake ? 1 : 0 }}
@@ -158,7 +145,7 @@ export default function Hero() {
             <GiantName />
           </motion.div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Flanking editorial glass, kept clear of the optical focal centre */}
       <div className="section-pad relative z-20 flex flex-col gap-4 pb-8 pt-[74svh] sm:pt-[76svh] lg:static lg:p-0">

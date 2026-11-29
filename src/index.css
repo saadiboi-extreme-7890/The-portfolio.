@@ -16,7 +16,8 @@
   /* ── Apple iOS 26 Liquid Glass tokens ─────────────────────────────── */
   --lg-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.08) 100%);
   --lg-tint: rgba(10, 10, 18, 0.22);
-  --lg-blur: blur(20px) saturate(210%) brightness(1.12);
+  /* fast, GPU-friendly blur — tuned for 60fps scrolling on integrated GPUs */
+  --lg-blur: blur(12px) saturate(165%) brightness(1.06);
   --lg-rim: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.58) 0%,
@@ -118,7 +119,8 @@
        • no clip-path, filter, mask, opacity<1 or mix-blend-mode on a glass
          container or its layers — each makes a backdrop root and the
          refraction layer goes blank
-       • the SVG lens (url(#liquid-glass-refract)) only on stationary chrome
+       • no SVG backdrop displacement (url(#…)) anywhere — it forces Chrome's
+         compositor slow path and tanks scroll FPS
   ───────────────────────────────────────────────────────────────────── */
   .glass-panel {
     position: relative;
@@ -247,14 +249,6 @@
       inset 0 0 0 1px rgba(255, 255, 255, 0.2),
       var(--lg-depth),
       0 10px 28px rgba(0, 0, 0, 0.3);
-  }
-
-  /* SVG lens displacement — Chromium only (flag set on <html> at boot),
-     stationary chrome only. Bends what is BEHIND the glass, never its text. */
-  html[data-refract] .lg-refract.is-refract,
-  html[data-refract] .pill-glass.is-refract {
-    -webkit-backdrop-filter: var(--lg-blur) url(#liquid-glass-refract);
-    backdrop-filter: var(--lg-blur) url(#liquid-glass-refract);
   }
 
   /* ── iOS 26 Liquid Glass buttons (GlassButton) ──────────────────────

@@ -16,9 +16,9 @@ export default function SmoothScrollProvider({ children }) {
 
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.042, // extra-fluid, heavy liquid glide
+      lerp: 0.1, // crisp, responsive buttery glide
       smoothWheel: true,
-      wheelMultiplier: 0.85,
+      wheelMultiplier: 1.0,
       touchMultiplier: 1.5,
       syncTouch: false,
       autoRaf: false, // driven by the master frame loop below

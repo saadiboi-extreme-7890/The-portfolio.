@@ -1,8 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { buildCyberneticEyeV2 } from './buildEye';
 import { createStudioEnvironment } from './studioEnvironment';
 import { IRIS_VIOLET } from './irisShader';
@@ -12,10 +8,17 @@ import { IRIS_VIOLET } from './irisShader';
    Ported from cybernetic_eye_v2_studio_glb_exporter.html §7, §9, §12 with the
    studio inspector, orbit controls, exploded view and GLB exporter removed.
    The site's master frame loop calls engine.tick(timeMs).
+   Performance pass: no EffectComposer / bloom (direct renderer.render), a
+   single additive halo sprite replaces bloom, pixel ratio capped at 1.25 and
+   stepped down from measured frame time.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const MAX_DPR = 1.5;
-const MIN_DPR = 0.5;
+const MAX_DPR = 1.25;
+const STEP_DPR = 1.0; // first step when average frame time > 22 ms
+const FLOOR_DPR = 0.75; // last resort only if frames still exceed ~40 ms
+const SLOW_FRAME_MS = 22;
+const VERY_SLOW_FRAME_MS = 40;
+const HALO_OPACITY = 0.32; // optical halo over the iris (replaces bloom)
 
 // Wake-up timeline (seconds)
 const WAKE_SEAM_END = 0.22; // closed shutter, seam power-up glow
@@ -24,13 +27,13 @@ const WAKE_OPEN_END = 1.35; // heavy mechanical lid opening + iris calibration
 const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
 export function createEyeEngine(container, { reducedMotion = false, isTouch = false, onWake } = {}) {
-  /* ── Renderer & post ───────────────────────────────────────────────── */
+  /* ── Renderer ──────────────────────────────────────────────────────── */
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
   let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   renderer.setPixelRatio(dpr);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 0.72; // moody, cinematic
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
   renderer.domElement.style.display = 'block';
@@ -57,26 +60,48 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
   cyanSideLight.position.set(5.2, -0.8, 3.8);
   const crimsonBounce = new THREE.PointLight(0xff2a54, 9, 14, 1.7);
   crimsonBounce.position.set(-1.8, -4.4, 4.2);
-  const socketGlow = new THREE.PointLight(IRIS_VIOLET.lightHex, 0, 5.8, 1.6);
+  const socketGlow = new THREE.PointLight(IRIS_VIOLET.lightHex, 0, 5.8, 1.6); // peak dialled down in applyRig
   socketGlow.position.set(0, 0, 1.75);
   scene.add(rimDirLight, keyMagentaLight, cyanSideLight, crimsonBounce, socketGlow);
 
   const { rig, textures } = buildCyberneticEyeV2({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
   scene.add(rig.root);
 
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2),
-    0.75, // strength
-    0.55, // radius
-    0.62 // selective threshold
+  // Cheap optical halo: one additive sprite over the iris instead of a
+  // multi-pass bloom. Child of the eyeball rig so it follows the gaze.
+  const haloTex = (() => {
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0, 'rgba(244, 214, 255, 0.95)');
+    g.addColorStop(0.22, 'rgba(224, 64, 251, 0.55)');
+    g.addColorStop(0.55, 'rgba(138, 63, 252, 0.16)');
+    g.addColorStop(1, 'rgba(138, 63, 252, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: haloTex,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+      opacity: 0,
+      fog: false,
+    })
   );
-  // Budget: bloom always runs at HALF viewport resolution (composer resizes call this)
-  const bloomSetSize = bloomPass.setSize.bind(bloomPass);
-  bloomPass.setSize = (w, h) => bloomSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
+  halo.scale.setScalar(2.1);
+  halo.position.z = 1.2;
+  halo.renderOrder = 10;
+  rig.eyeballRig.add(halo);
 
   const resize = () => {
     const w = window.innerWidth;
@@ -85,8 +110,6 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(dpr);
-    composer.setSize(w, h);
   };
   resize();
   window.addEventListener('resize', resize);
@@ -196,7 +219,8 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
     u.uTime.value = time;
     u.uPupilSize.value = 0.18 + apertureVal * 0.28;
     u.uIntensity.value = 2.05 * effectiveLum;
-    socketGlow.intensity = 14.5 * effectiveLum * Math.pow(openFactor, 1.35);
+    socketGlow.intensity = 9.0 * effectiveLum * Math.pow(openFactor, 1.35);
+    halo.material.opacity = HALO_OPACITY * effectiveLum * openFactor;
 
     const slitEnergy = s.seamGlow * (1 - openFactor * 0.78) * 2.8 + 0.18 * openFactor;
     rig.lidSeamMats.forEach((m) => {
@@ -215,30 +239,35 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
   // Windows are timed on REAL wall-clock time. (Accumulating the clamped
   // animation dt — as the studio's FPS readout did — makes a 2 s window last
   // ~10 s at 4 fps and reports a fake 20 fps floor.)
+  // Decides on AVERAGE FRAME TIME over ~1.5 s windows:
+  //   > 22 ms  → step the pixel ratio down to 1.0
+  //   > 40 ms  while already at 1.0 → last-resort 0.75
+  //   < 14 ms  for 3 windows in a row → step back up toward the 1.25 cap
   const perf = { frames: 0, start: 0, fastWindows: 0 };
   function governDpr(nowMs) {
     if (!perf.start) perf.start = nowMs;
     perf.frames += 1;
-    const elapsed = (nowMs - perf.start) / 1000;
-    if (elapsed < 1.5) return;
-    const fps = perf.frames / elapsed;
+    const elapsedMs = nowMs - perf.start;
+    if (elapsedMs < 1500) return;
+    const avgFrameMs = elapsedMs / perf.frames;
     perf.frames = 0;
     perf.start = nowMs;
     const cap = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    if (fps < 48 && dpr > MIN_DPR) {
-      perf.fastWindows = 0;
-      // far below target → go straight to the floor instead of stepping
-      dpr = fps < 24 ? MIN_DPR : Math.max(MIN_DPR, +(dpr - 0.25).toFixed(2));
-      resize();
-    } else if (fps > 58 && dpr < cap) {
+
+    let next = dpr;
+    if (avgFrameMs > SLOW_FRAME_MS && dpr > STEP_DPR) next = STEP_DPR;
+    else if (avgFrameMs > VERY_SLOW_FRAME_MS && dpr > FLOOR_DPR) next = FLOOR_DPR;
+    else if (avgFrameMs < 14) {
       perf.fastWindows += 1;
       if (perf.fastWindows >= 3) {
-        dpr = Math.min(cap, +(dpr + 0.25).toFixed(2));
-        resize();
+        next = dpr < STEP_DPR ? STEP_DPR : cap;
         perf.fastWindows = 0;
       }
-    } else {
-      perf.fastWindows = 0;
+    } else perf.fastWindows = 0;
+
+    if (next !== dpr) {
+      dpr = next;
+      resize();
     }
   }
 
@@ -247,7 +276,7 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
   camera.position.z = heroCameraZ();
   camera.lookAt(0, 0, 0.72);
   renderer.compile(scene, camera);
-  composer.render();
+  renderer.render(scene, camera);
 
   let disposed = false;
   function startWake() {
@@ -348,7 +377,7 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
     camera.position.z += (camZ - camera.position.z) * cl;
     camera.lookAt(0, -sp * 0.18, 0.72);
 
-    composer.render();
+    renderer.render(scene, camera);
     governDpr(nowMs);
   }
 
@@ -366,8 +395,7 @@ export function createEyeEngine(container, { reducedMotion = false, isTouch = fa
     mats.forEach((m) => m.dispose());
     textures.forEach((t) => t.dispose());
     envRT.dispose();
-    composer.passes.forEach((p) => p.dispose?.());
-    composer.dispose();
+    haloTex.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.remove();

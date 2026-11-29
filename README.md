@@ -30,17 +30,25 @@ Deploy: drag `dist/` into Netlify, or connect the repo with build command `npm r
 
 ## Cybernetic Eye
 
-Ported from `cybernetic_eye_v2_studio_glb_exporter.html`. The studio UI, orbit controls, exploded view and GLB exporter were removed. The rig, procedural textures, 3-layer GLSL iris, PMREM studio lighting, bloom and choreography were kept. Static parts are merged per material, which gives the same pixels with about 10× fewer draw calls. Bloom runs at half resolution. A wall-clock resolution governor drops the pixel ratio from 1.5× down to 0.5× when the frame rate falls. `cybernetic-eye-v2-rig.glb` is kept untouched as a reference and is not loaded or deployed.
+Ported from `cybernetic_eye_v2_studio_glb_exporter.html`. The studio UI, orbit controls, exploded view and GLB exporter were removed. The rig, procedural textures, 3-layer GLSL iris, PMREM studio lighting and choreography were kept.
+
+Performance and mood tuning:
+- No bloom post-processing. The scene renders directly, and one additive halo sprite over the iris replaces the glow.
+- Tone-mapping exposure is 0.72, the studio softboxes are dialled down 35% and the iris peak emission is down 42%.
+- Static parts are merged per material, giving about 10× fewer draw calls. Static matrices are frozen (`matrixAutoUpdate = false`).
+- The pixel ratio is capped at 1.25×. It steps to 1.0× when the average frame time exceeds 22 ms, and to 0.75× as a last resort above 40 ms.
+
+`cybernetic-eye-v2-rig.glb` is kept untouched as a reference and is not loaded or deployed.
 
 ## One frame loop, one scroll
 
-`src/lib/frameLoop.js` runs the site's only `requestAnimationFrame`, in this order: Lenis, then scroll MotionValues, then the eye. Every navigation action calls `scrollToSection()`, which glides for 2.0s with quintic in-out easing and a −92px header offset. There is no native smooth scroll, snapping or `scrollIntoView`.
+`src/lib/frameLoop.js` runs the site's only `requestAnimationFrame`, in this order: Lenis, then scroll MotionValues, then the eye. Lenis uses lerp 0.1 and wheel multiplier 1.0. Every navigation action calls `scrollToSection()`, which glides for 1.05s with expo-out easing and a −92px header offset. There is no native smooth scroll, snapping, `scrollIntoView` or scroll-linked parallax. Nothing calls React `setState` per scroll frame; active-section and header state come from `IntersectionObserver`.
 
 ## Liquid Glass rules (Chrome)
 
 - Blur lives on a dedicated `.lg-refract` layer at `z-index: 0`, never `-1`.
 - Never put `clip-path`, `filter`, `mask`, `opacity < 1` or `mix-blend-mode` on a glass container or its layers. Each one cuts the blur layer off from the page behind it.
-- The SVG lens (`#liquid-glass-refract`) is for stationary chrome only, and only in Chromium (`html[data-refract]`).
+- No SVG backdrop displacement (`backdrop-filter: url(#…)`). It forces Chrome onto a slow compositor path. Glass uses `blur(12px) saturate(165%) brightness(1.06)`.
 - Build Tailwind class names literally. Never use template strings, because the purge strips them.
 
 ## Keyboard

@@ -12,10 +12,11 @@ export const lenisRef = { current: null };
 export const ScrollContext = createContext({ progress: null, scrollToSection: () => {} });
 export const useSmoothScroll = () => useContext(ScrollContext);
 
-export const JUMP_DURATION = 2.0; // seconds — truly liquid, zero snap
+export const JUMP_DURATION = 1.05; // seconds — crisp, fluid, zero snap
 export const HEADER_OFFSET = -92; // breathing room below the top-center guider
 
-export const easeInOutQuint = (t) => (t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2);
+// Expo-out: fast departure, long soft settle
+export const easeOutExpo = (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t));
 
 let lockCount = 0;
 
@@ -32,7 +33,7 @@ export function scrollToSection(sectionId) {
   lenis.scrollTo(target, {
     offset: top ? 0 : HEADER_OFFSET,
     duration: JUMP_DURATION,
-    easing: easeInOutQuint,
+    easing: easeOutExpo,
     immediate: false,
     force: true,
   });
