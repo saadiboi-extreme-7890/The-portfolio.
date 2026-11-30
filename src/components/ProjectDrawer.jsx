@@ -47,15 +47,15 @@ export default function ProjectDrawer({ project, onClose }) {
             data-lenis-prevent
             variants={{ hidden: { x: '100%' }, show: { x: '0%' } }}
             transition={{ duration: 0.75, ease: EASE }}
-            className="absolute inset-2 flex flex-col overflow-y-auto overscroll-contain rounded-[28px] liquid-sheet ![-webkit-backdrop-filter:none] ![backdrop-filter:none] sm:inset-y-3 sm:left-auto sm:right-3 sm:w-[min(640px,92vw)]"
+            className="absolute inset-2 flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] liquid-sheet ![-webkit-backdrop-filter:none] ![backdrop-filter:none] sm:inset-y-3 sm:left-auto sm:right-3 sm:w-[min(640px,92vw)]"
           >
             {/* Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 bg-[rgba(14,14,22,0.9)] px-5 py-4 sm:px-8">
-              <div className="hud flex flex-wrap items-center gap-x-3 gap-y-1 text-steel">
+              <div className="hud flex min-w-0 flex-1 items-center gap-x-3 text-steel">
                 <span className="text-iris">Build {project.index}</span>
-                <span className="hidden sm:inline">{project.category}</span>
+                <span className="hidden truncate sm:inline">{project.category}</span>
               </div>
-              <GlassButton ref={closeRef} variant="secondary" size="sm" icon={X} dir="ne" onClick={onClose} aria-label="Close">
+              <GlassButton ref={closeRef} variant="secondary" size="sm" icon={X} dir="ne" onClick={onClose} aria-label="Close" wrapClassName="shrink-0">
                 Esc
               </GlassButton>
             </div>
@@ -64,11 +64,11 @@ export default function ProjectDrawer({ project, onClose }) {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease: EASE, delay: 0.2 }}
-              className="flex flex-col gap-10 px-5 pb-16 pt-8 sm:px-8"
+              className="flex min-w-0 flex-col gap-10 px-5 pb-16 pt-8 sm:px-8"
             >
               <div>
                 <span className="hud text-steel sm:hidden">{project.category}</span>
-                <h3 id="drawer-title" className="display mt-3 text-[clamp(2.1rem,5vw,3.4rem)] sm:mt-0">
+                <h3 id="drawer-title" className="display mt-3 max-w-full break-words text-[clamp(1.5rem,6.2vw,2.5rem)] !leading-[1.05] sm:mt-0">
                   {project.title}
                 </h3>
                 {project.status && (
