@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { profile } from '../data/portfolioData';
 import { scrollToSection } from '../lib/scroll';
 import { EASE, cn } from '../lib/utils';
 import useEyeAwake, { UI_STAGGER } from '../hooks/useEyeAwake';
@@ -10,7 +9,7 @@ import Magnetic from './Magnetic';
 
 /**
  * Fixed header, clean 3-zone balance:
- *   left   minimal brand mark (628 · Saad Sheikh)
+ *   left   empty (brand lives in the sidebar; mobile menu trigger sits here)
  *   center Liquid Glass Navigation Guider island
  *   right  single Liquid Glass "Say Hi" pill
  */
@@ -38,7 +37,7 @@ export default function TopNav({ active }) {
       initial={{ opacity: 0, y: -14 }}
       animate={awake ? { opacity: 1, y: 0 } : { opacity: 0, y: -14 }}
       transition={{ duration: 0.9, ease: EASE, delay: awake ? UI_STAGGER : 0 }}
-      className="fixed inset-x-0 top-0 z-50 lg:left-16"
+      className="fixed inset-x-0 top-0 z-50 md:left-[calc(var(--sb-w)+16px)]"
     >
       <div
         aria-hidden="true"
@@ -48,18 +47,8 @@ export default function TopNav({ active }) {
         )}
       />
       <div className="section-pad relative grid grid-cols-[1fr_auto_1fr] items-start gap-2 pt-3 sm:gap-4 sm:pt-4">
-        {/* Left — brand */}
-        <button
-          type="button"
-          onClick={() => scrollToSection('home')}
-          className="group flex items-center gap-2.5 justify-self-start pt-0.5"
-          aria-label={`${profile.name} — back to top`}
-        >
-          <span className="pill-glass grid h-9 w-9 place-items-center !gap-0 text-[11px] font-bold tracking-tight text-alabaster transition-transform duration-500 group-hover:scale-105">
-            628
-          </span>
-          <span className="hidden whitespace-nowrap text-[14.5px] font-semibold tracking-tight text-alabaster md:inline">{profile.name}</span>
-        </button>
+        {/* Left — kept empty so the guider stays centred */}
+        <div aria-hidden="true" />
 
         {/* Center — Navigation Guider island */}
         <NavigationGuider active={active} />

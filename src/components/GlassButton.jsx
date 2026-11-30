@@ -6,20 +6,20 @@ const DIR_ICON = { e: ArrowRight, ne: ArrowUpRight, n: ArrowUp, s: ArrowDown };
 
 // Literal class names on purpose: Tailwind purges @layer components classes it
 // can't find verbatim in source, so never build these with template strings.
-const VARIANT = { primary: 'gbtn-primary', secondary: 'gbtn-secondary' };
+const VARIANT = { primary: 'gbtn-primary', secondary: 'gbtn-secondary', cool: 'gbtn-cool', ghost: 'gbtn-ghost' };
 const SIZE = { sm: 'gbtn-sm', md: 'gbtn-md', lg: 'gbtn-lg' };
 
 /**
- * Apple iOS 26 Liquid Glass pill button.
+ * Sculpted 3D prismatic crystal-glass pill (pure CSS, no backdrop-filter).
  *
- *   variant  'primary'   tinted crystal (violet/crimson body)
- *            'secondary' clear crystal
+ *   variant  'primary'   obsidian-violet crystal, indigo → magenta rim
+ *            'secondary' warm magenta → amber rim · 'cool' cyan → cobalt · 'ghost' frosted silver
  *   size     'sm' | 'md' | 'lg'
  *   dir      arrow glide direction: 'e' | 'ne' | 'n' | 's'
  *   icon     custom lucide icon component, or null for no icon
  *   block    stretch to full width
  *
- * Hover: luminous highlight sweep, scale(1.02), arrow glide. Press: scale(0.97).
+ * Hover: 2px lift + brighter specular + wider caustic. Press: 1px dip, scale(0.985).
  * No children → circular icon-only control (pass aria-label).
  */
 const GlassButton = forwardRef(function GlassButton(
@@ -38,7 +38,6 @@ const GlassButton = forwardRef(function GlassButton(
         {...extra}
         {...rest}
       >
-        <span aria-hidden="true" className="gbtn-sheen" />
         {children && <span className="gbtn-label">{children}</span>}
         {Icon && (
           <span aria-hidden="true" className="gbtn-arrow" data-dir={dir}>

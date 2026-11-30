@@ -9,9 +9,8 @@ import CyberneticEyeBackground from './components/CyberneticEyeBackground';
 import { ToastProvider } from './components/Toast';
 import Cursor from './components/Cursor';
 import Grain from './components/Grain';
-import LeftRail from './components/LeftRail';
 import TopNav from './components/TopNav';
-import FullScreenMenu from './components/FullScreenMenu';
+import Sidebar from './components/Sidebar';
 import ProjectDrawer from './components/ProjectDrawer';
 import Hero from './sections/Hero';
 import About from './sections/About';
@@ -23,11 +22,8 @@ const SECTION_IDS = sections.map((s) => s.id);
 
 export default function App() {
   const active = useActiveSection(SECTION_IDS);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [project, setProject] = useState(null);
 
-  const openMenu = useCallback(() => setMenuOpen(true), []);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeProject = useCallback(() => setProject(null), []);
 
   return (
@@ -50,12 +46,11 @@ export default function App() {
           <Grain />
 
           <Cursor />
-          <LeftRail active={active} onMenu={openMenu} />
+          <Sidebar active={active} onOpenProject={setProject} />
           <TopNav active={active} />
-          <FullScreenMenu open={menuOpen} onClose={closeMenu} active={active} />
 
           {/* Transparent sections layered over the eye */}
-          <main className="relative z-[1] bg-transparent lg:pl-16">
+          <main className="relative z-[1] bg-transparent md:pl-[calc(var(--sb-w)+16px)]">
             <Hero />
             <About />
             <Builds onOpen={setProject} />

@@ -13,7 +13,7 @@ Deploy: drag `dist/` into Netlify, or connect the repo with build command `npm r
 
 ## Sections
 
-`01 Home` · `02 About` · `03 Builds` · `04 Stack` · `05 Contact`, defined once in `src/data/portfolioData.js` (`sections`). Counters, the left rail and the Navigation Guider all read from it.
+`01 Home` · `02 About` · `03 Builds` · `04 Stack` · `05 Contact`, defined once in `src/data/portfolioData.js` (`sections`). Counters, the sidebar and the Navigation Guider all read from it.
 
 ## Where to edit things
 
@@ -24,6 +24,7 @@ Deploy: drag `dist/` into Netlify, or connect the repo with build command `npm r
 | V2 Cybernetic Eye — rig build, materials, iris shader, studio HDRI | `src/components/eye/` |
 | Eye mount + legibility veil | `src/components/CyberneticEyeBackground.jsx` |
 | Smooth scroll (single Lenis) + jump controller | `src/components/SmoothScrollProvider.jsx`, `src/lib/scroll.js` |
+| Collapsible glass sidebar (desktop) / slide-over drawer (mobile) | `src/components/Sidebar.jsx` |
 | Header + top-center Navigation Guider island | `src/components/TopNav.jsx`, `src/components/NavigationGuider.jsx` |
 | Liquid Glass panel / buttons | `src/components/GlassPanel.jsx`, `src/components/GlassButton.jsx` |
 | Liquid Glass tokens & rules | `src/index.css` (`:root` tokens + "Apple iOS 26 LIQUID GLASS" block) |
@@ -51,6 +52,7 @@ Performance and mood tuning:
 - Blur lives on a dedicated `.lg-refract` layer at `z-index: 0`, never `-1`.
 - Never put `clip-path`, `filter`, `mask`, `opacity < 1` or `mix-blend-mode` on a glass container or its layers. Each one cuts the blur layer off from the page behind it.
 - No SVG backdrop displacement (`backdrop-filter: url(#…)`). It forces Chrome onto a slow compositor path. Glass uses `blur(12px) saturate(165%) brightness(1.06)`.
+- Buttons (`.gbtn`) never use `backdrop-filter`: the sculpted crystal look is gradients, inset shadows and a `::before` specular, with caustic shadow blur ≤ 18px. The sidebar has exactly one blur on its container.
 - Build Tailwind class names literally. Never use template strings, because the purge strips them.
 
 ## Keyboard
