@@ -39,7 +39,8 @@ Performance and mood tuning:
 - Static housing is merged into one mesh per material across all groups. The 16 aperture blades are one `InstancedMesh`, and the ring hardware is baked into each ring. That takes the scene from 65 to 31 draw calls per frame, and static matrices are frozen (`matrixAutoUpdate = false`).
 - The eye renders every frame while scrolling, so the scroll-linked zoom is visible live. The camera eases with frame-rate-independent damping (`THREE.MathUtils.damp`, λ 6.5 for the scroll zoom).
 - **Adaptive GPU tier:** the pixel ratio starts at 1.25×. If the rolling 20-rendered-frame average exceeds 22 ms it steps to 1.0×. Above 30 ms it switches to low-power mode: `<html data-gpu-tier="low">`, pixel ratio 0.65×, and glass blur 12px→7px. The first 1.5 s of rendering is ignored. Strong GPUs stay at full quality.
-- Debug: add `?eyestats` to the URL to expose `window.__eye` (`gpuTier`, `pixelRatio`).
+- **Opening spotlight:** 0.4 s after waking, the eye ignores the cursor and stares at the Guide button (iris +14%), which lights up and the island hint reads "Click Guide to explore". Clicking Guide, the ↑/↓ buttons, or scrolling past 160px releases it for good, and the gaze damps back to the cursor. State lives in `src/lib/eyeSignal.js` (`guideSpotlight`).
+- Debug: add `?eyestats` to the URL to expose `window.__eye` (`gpuTier`, `pixelRatio`, `gaze`).
 
 `cybernetic-eye-v2-rig.glb` is kept untouched as a reference and is not loaded or deployed.
 

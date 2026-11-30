@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
 import { SECTION_TOTAL, guide, sections } from '../data/portfolioData';
 import { scrollToSection, useSmoothScroll } from '../lib/scroll';
 import { EASE, cn } from '../lib/utils';
+import { guideSpotlight, onGuideSpotlight, releaseGuideSpotlight, setGuideTarget } from '../lib/eyeSignal';
 import useMediaQuery from '../hooks/useMediaQuery';
 import GlassPanel from './GlassPanel';
 import GlassButton from './GlassButton';
@@ -151,7 +152,10 @@ export default function NavigationGuider({ active }) {
   const [step, setStep] = useState(0);
   const [focusWithin, setFocusWithin] = useState(false);
   const rootRef = useRef(null);
+  const guideRef = useRef(null);
   const navTarget = useRef({ idx: 0, t: 0 });
+  const [spot, setSpot] = useState(guideSpotlight.state);
+  const [lit, setLit] = useState(false);
 
   const idx = Math.max(0, sections.findIndex((s) => s.id === active));
   const current = sections[idx];
@@ -184,7 +188,38 @@ export default function NavigationGuider({ active }) {
   const nextStep = useCallback(() => (step >= sections.length - 1 ? setMode('compact') : goStep(step + 1)), [step, goStep]);
   const prevStep = useCallback(() => goStep(step - 1), [step, goStep]);
   const collapse = useCallback(() => setMode('compact'), []);
-  const toggle = () => setMode((m) => (m === 'compact' ? 'map' : 'compact'));
+  const toggle = () => {
+    releaseGuideSpotlight();
+    setMode((m) => (m === 'compact' ? 'map' : 'compact'));
+  };
+
+  /* ── Opening eye spotlight: publish the Guide button's centre while the eye
+     stares at it, light it up as the iris locks on, release on any exit. ── */
+  useEffect(() => onGuideSpotlight(setSpot), []);
+  useEffect(() => {
+    if (spot !== 'active') {
+      setLit(false);
+      return undefined;
+    }
+    const measure = () => guideRef.current && setGuideTarget(guideRef.current);
+    measure();
+    const t = window.setTimeout(() => {
+      measure();
+      setLit(true);
+    }, 250);
+    const ro = new ResizeObserver(measure); // island width + header offset (sidebar toggle)
+    ro.observe(rootRef.current);
+    ro.observe(rootRef.current.closest('header') ?? rootRef.current);
+    const onScroll = () => window.scrollY > 160 && releaseGuideSpotlight();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(t);
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [spot, isDesktop]);
 
   /* ── Keyboard ─────────────────────────────────────────────────────── */
   useEffect(() => {
@@ -254,9 +289,11 @@ export default function NavigationGuider({ active }) {
 
   const guideToggle = (
     <button
+      ref={guideRef}
       type="button"
       onClick={toggle}
       aria-expanded={open}
+      data-eye-illuminated={lit || undefined}
       className="flex items-center gap-1.5 rounded-full bg-white/[0.1] px-3.5 py-2 text-[13px] font-medium text-alabaster shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22),inset_0_1px_1px_rgba(255,255,255,0.4)] transition-colors hover:bg-white/[0.16]"
     >
       Guide
@@ -302,10 +339,12 @@ export default function NavigationGuider({ active }) {
         <GlassPanel refract spotlight={false} className="flex items-center gap-1 py-1 pl-1 pr-1" style={{ borderRadius: 9999 }}>
           {indicator}
           <button
+            ref={guideRef}
             type="button"
             onClick={toggle}
             aria-expanded={open}
             aria-label="Guide"
+            data-eye-illuminated={lit || undefined}
             className="flex items-center gap-1 rounded-full px-2 py-1.5 text-[12.5px] font-medium text-alabaster/90"
           >
             Guide
@@ -353,14 +392,14 @@ export default function NavigationGuider({ active }) {
             {indicator}
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
-                key={current.id}
+                key={spot === 'active' ? 'spotlight' : current.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3 }}
                 className="hidden max-w-[250px] truncate text-[12.5px] text-ash xl:block"
               >
-                {info.prompt}
+                {spot === 'active' ? 'Click Guide to explore' : info.prompt}
               </motion.span>
             </AnimatePresence>
             <span className="flex items-center gap-1">
@@ -371,7 +410,10 @@ export default function NavigationGuider({ active }) {
                 dir="n"
                 aria-label="Previous section"
                 disabled={idx === 0}
-                onClick={() => goSection((b) => b - 1)}
+                onClick={() => {
+                  releaseGuideSpotlight();
+                  goSection((b) => b - 1);
+                }}
               />
               <GlassButton
                 variant="secondary"
@@ -380,7 +422,10 @@ export default function NavigationGuider({ active }) {
                 dir="s"
                 aria-label="Next section"
                 disabled={idx === sections.length - 1}
-                onClick={() => goSection((b) => b + 1)}
+                onClick={() => {
+                  releaseGuideSpotlight();
+                  goSection((b) => b + 1);
+                }}
               />
             </span>
             {guideToggle}

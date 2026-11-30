@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildCyberneticEyeV2 } from './buildEye';
 import { createStudioEnvironment } from './studioEnvironment';
 import { IRIS_VIOLET } from './irisShader';
+import { activateGuideSpotlight, guideSpotlight } from '../../lib/eyeSignal';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    V2 CYBERNETIC EYE ENGINE (headless — no UI, no own RAF loop)
@@ -45,6 +46,10 @@ const HALO_OPACITY = 0.32; // optical halo over the iris (replaces bloom)
 // Wake-up timeline (seconds)
 const WAKE_SEAM_END = 0.22; // closed shutter, seam power-up glow
 const WAKE_OPEN_END = 1.35; // heavy mechanical lid opening + iris calibration
+const SPOTLIGHT_DELAY = 0.4; // beat after waking before the eye looks at Guide
+const SPOTLIGHT_BOOST = 0.14; // iris / halo brightening while locked on Guide
+
+const { damp } = THREE.MathUtils;
 
 const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
@@ -168,6 +173,8 @@ export function createEyeEngine(
     nextSaccadeIn: 2.0,
     scroll: 0,
     scrollSmooth: 0,
+    liveElapsed: 0,
+    spot: 0, // 0 → 1 eased spotlight lock
     time: 0,
     lastMs: 0,
   };
@@ -251,9 +258,10 @@ export function createEyeEngine(
     const u = rig.irisShaderMat.uniforms;
     u.uTime.value = time;
     u.uPupilSize.value = 0.18 + apertureVal * 0.28;
-    u.uIntensity.value = 2.05 * effectiveLum;
+    const boost = 1 + SPOTLIGHT_BOOST * s.spot;
+    u.uIntensity.value = 2.05 * effectiveLum * boost;
     socketGlow.intensity = 9.0 * effectiveLum * Math.pow(openFactor, 1.35);
-    halo.material.opacity = HALO_OPACITY * effectiveLum * openFactor;
+    halo.material.opacity = HALO_OPACITY * effectiveLum * openFactor * boost;
 
     const slitEnergy = s.seamGlow * (1 - openFactor * 0.78) * 2.8 + 0.18 * openFactor;
     rig.lidSeamMats.forEach((m) => {
@@ -372,6 +380,14 @@ export function createEyeEngine(
       pistonStroke = s.blinkValue;
     }
 
+    // Opening spotlight: a beat after waking, lock onto the Guide button.
+    if (s.phase === 'live' && guideSpotlight.state === 'idle') {
+      s.liveElapsed += dt;
+      if (s.liveElapsed >= SPOTLIGHT_DELAY) activateGuideSpotlight();
+    }
+    const locked = guideSpotlight.state === 'active';
+    s.spot = damp(s.spot, locked ? 1 : 0, 3, dt);
+
     if (s.aperturePulse > 0.001) s.aperturePulse = Math.max(0, s.aperturePulse - dt * 2.9);
     const microBreath = reducedMotion ? 0 : Math.sin(s.time * 1.85) * 0.016;
     const refocus = -Math.sin(s.aperturePulse * Math.PI) * 0.15;
@@ -389,7 +405,10 @@ export function createEyeEngine(
         s.saccade.y = (Math.random() - 0.5) * 0.06;
         s.nextSaccadeIn = 1.6 + Math.random() * 2.8;
       }
-      if (isTouch) {
+      if (locked) {
+        tx = guideSpotlight.x; // ignores the cursor until released
+        ty = guideSpotlight.y;
+      } else if (isTouch) {
         tx = Math.sin(s.time * 0.52) * 0.55;
         ty = Math.cos(s.time * 0.36) * 0.4;
       } else {
@@ -397,9 +416,8 @@ export function createEyeEngine(
         ty = s.pointer.y + s.saccade.y;
       }
     }
-    const gl = Math.min(1, dt * 4.2);
-    s.gaze.x += (tx - s.gaze.x) * gl;
-    s.gaze.y += (ty - s.gaze.y) * gl;
+    s.gaze.x = damp(s.gaze.x, tx, 4.2, dt);
+    s.gaze.y = damp(s.gaze.y, ty, 4.2, dt);
     const maxYaw = THREE.MathUtils.degToRad(15);
     const maxPitch = THREE.MathUtils.degToRad(10);
     rig.eyeballRig.rotation.y = THREE.MathUtils.clamp(s.gaze.x * maxYaw, -maxYaw, maxYaw);
@@ -407,7 +425,6 @@ export function createEyeEngine(
 
     // Camera: hero macro framing + scroll-linked dolly / angle drift.
     // Frame-rate-independent exponential damping (dt already clamped ≤ 0.05).
-    const { damp } = THREE.MathUtils;
     s.scrollSmooth = damp(s.scrollSmooth, s.scroll, 6.5, dt);
     const sp = reducedMotion ? 0 : s.scrollSmooth;
     const camZ = heroCameraZ() + sp * 1.15;
@@ -462,6 +479,9 @@ export function createEyeEngine(
     },
     get pixelRatio() {
       return dpr;
+    },
+    get gaze() {
+      return { ...s.gaze, spot: s.spot }; // ?eyestats debug
     },
     setScroll(p) {
       s.scroll = Math.min(1, Math.max(0, p));
